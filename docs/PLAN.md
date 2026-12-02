@@ -484,7 +484,7 @@ Success criteria:
 - [ ] `keepalive.test.ts` (fake timers): calls the API every 20 s and stops when told.
 - [ ] `run.spec.ts` passes for Target reached, Best of 5 rounds, Cost limit reached and Failed (section 2), up to the approval step.
 - [ ] `run.spec.ts`: clicking Remove on a flag makes no call to the stub, keeps the same score, and shows "Scored before you removed 1 skill".
-- [ ] Browser check: with a real key on a real job page, Tailor shows each round live; closing the panel mid-run and reopening it shows the current round; the run finishes; the result shows highlights and any flags. At most 3 real runs this phase.
+- [ ] Browser check: with a real key on a real job page, Tailor shows each round live; closing the panel mid-run and reopening it shows the current round; the run finishes; the result shows highlights and any flags. At most 3 real runs this phase. Not done: there is no OpenRouter key on this machine. The same flow runs end to end in `run.spec.ts` with the model stubbed; the closing and reopening of the panel is still for Matvey.
 - [ ] `npm run check` passes
 
 ## 9. Phase 6: The PDF and history

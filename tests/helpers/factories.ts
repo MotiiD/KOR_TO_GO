@@ -4,6 +4,7 @@ import type {
   JobPosting,
   Profile,
   Resume,
+  Run,
   ScoreReply,
   Settings,
   TailorReply,
@@ -59,6 +60,22 @@ export function makeTailorReply(
     })),
     skills: base.skills.map((name) => ({ name, closeTo: null })),
     education: base.education.map((e) => ({ ...e })),
+    ...overrides,
+  };
+}
+
+export function makeRun(overrides: Partial<Run> = {}): Run {
+  return {
+    id: "run-1",
+    jobUrl: makeJob().url,
+    jobTitle: "Backend Developer",
+    resumeId: "resume-backend",
+    startedAt: "2026-12-02T10:00:00Z",
+    status: "tailoring",
+    round: 1,
+    costUsd: 0,
+    rounds: [],
+    error: null,
     ...overrides,
   };
 }

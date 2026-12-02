@@ -69,9 +69,11 @@ export async function readStorage(page: Page, area: "local" | "sync"): Promise<u
   return page.evaluate((name) => chrome.storage[name].get(), area);
 }
 
-export async function routeLlm(context: BrowserContext, stub: LlmStub): Promise<void> {
+// delayMs lets a test see the in-between states of a run before the next reply arrives.
+export async function routeLlm(context: BrowserContext, stub: LlmStub, delayMs = 0): Promise<void> {
   await context.route(OPENROUTER_URL, async (route) => {
     const result = stub.respond(route.request().postDataJSON());
+    if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
     await route.fulfill({
       status: result.status,
       contentType: "application/json",

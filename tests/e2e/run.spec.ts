@@ -1,0 +1,163 @@
+import type { BrowserContext, Page } from "@playwright/test";
+import { expect, openJobTab, routeLlm, seedStorage, test } from "../helpers/extension";
+import {
+  makeFrontendResume,
+  makeHistoryRecord,
+  makeProfile,
+  makeResume,
+  makeScoreReply,
+  makeSettings,
+  makeTailorReply,
+} from "../helpers/factories";
+import { createLlmStub, type StubStep } from "../helpers/llmStub";
+
+const LEVER_URL = "https://jobs.lever.co/paperlane/0b1c2d3e-0000-4000-8000-000000000002";
+const frontend = makeFrontendResume();
+const withVue = makeTailorReply(frontend, {
+  summary: "Frontend engineer who builds accessible React interfaces.",
+  skills: [
+    ...frontend.skills.map((name) => ({ name, closeTo: null })),
+    { name: "Vue", closeTo: "React" },
+  ],
+});
+
+function tailorStep(costUsd = 0.002): StubStep {
+  return { content: withVue, costUsd };
+}
+
+function scoreStep(score: number, costUsd = 0.001): StubStep {
+  return { content: makeScoreReply(score, [`Gap after ${score}`]), costUsd };
+}
+
+async function openJobPanel(
+  context: BrowserContext,
+  openPanel: (tabId?: number) => Promise<Page>,
+): Promise<Page> {
+  const { tabId } = await openJobTab(context, LEVER_URL, "lever-job.html");
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, {
+    settings: makeSettings(),
+    profile: makeProfile(),
+    resumes: [makeResume(), frontend],
+  });
+  await panel.reload();
+  await expect(panel.getByLabel("Base resume")).toHaveValue(frontend.id);
+  return panel;
+}
+
+test("Target reached: progress shows each round, then the result waits for approval", async ({
+  context,
+  openPanel,
+}) => {
+  const stub = createLlmStub([tailorStep(), scoreStep(72), tailorStep(), scoreStep(85)]);
+  await routeLlm(context, stub, 300);
+  const panel = await openJobPanel(context, openPanel);
+
+  await panel.getByRole("button", { name: "Tailor" }).click();
+  await expect(panel.getByText("Round 1 of 5: tailoring")).toBeVisible();
+  await expect(panel.getByText("Round 1 of 5: scoring")).toBeVisible();
+  await expect(panel.getByText("Round 1: 72/100")).toBeVisible();
+  await expect(panel.getByText("Round 2 of 5: tailoring")).toBeVisible();
+
+  await expect(panel.getByText("Target reached · 85/100")).toBeVisible();
+  await expect(panel.getByText("1 skill needs your approval")).toBeVisible();
+  await expect(panel.getByText("Cost: $0.006")).toBeVisible();
+  await expect(panel.getByText("Gap after 85")).toBeVisible();
+  await expect(panel.getByText("Skill added: Vue")).toBeVisible();
+  await expect(panel.getByText("Summary rewritten")).toBeVisible();
+  await expect(panel.locator("ins.diff").first()).toBeVisible();
+  await expect(panel.locator("del.diff").first()).toBeVisible();
+  expect(stub.calls).toHaveLength(4);
+
+  await panel.getByRole("button", { name: "Approve" }).click();
+  await expect(panel.getByText("PDF ready", { exact: true })).toBeVisible();
+});
+
+test("Best of 5 rounds: 10 calls and the best score is kept", async ({ context, openPanel }) => {
+  const scores = [66, 70, 68, 61, 69];
+  const stub = createLlmStub(scores.flatMap((s) => [tailorStep(), scoreStep(s)]));
+  await routeLlm(context, stub);
+  const panel = await openJobPanel(context, openPanel);
+
+  await panel.getByRole("button", { name: "Tailor" }).click();
+  await expect(panel.getByText("Best of 5 rounds · 70/100")).toBeVisible();
+  expect(stub.calls).toHaveLength(10);
+});
+
+test("Cost limit reached: stops before a call would pass $0.10", async ({ context, openPanel }) => {
+  const stub = createLlmStub([
+    tailorStep(0.03),
+    scoreStep(50, 0.03),
+    tailorStep(0.03),
+    scoreStep(50, 0.03),
+  ]);
+  await routeLlm(context, stub);
+  const panel = await openJobPanel(context, openPanel);
+
+  await panel.getByRole("button", { name: "Tailor" }).click();
+  await expect(panel.getByText("Cost limit reached · 50/100")).toBeVisible();
+  await expect(panel.getByText("Cost: $0.090")).toBeVisible();
+  expect(stub.calls).toHaveLength(3);
+});
+
+test("Failed: three unreadable replies stop the run and show the error", async ({
+  context,
+  openPanel,
+}) => {
+  const broken: StubStep = { rawContent: "not json" };
+  const stub = createLlmStub([broken, broken, broken, broken]);
+  await routeLlm(context, stub);
+  const panel = await openJobPanel(context, openPanel);
+
+  await panel.getByRole("button", { name: "Tailor" }).click();
+  await expect(panel.getByText("Failed", { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText("The model's reply did not match the expected format"),
+  ).toBeVisible();
+  expect(stub.calls).toHaveLength(3);
+});
+
+test("a failed Tailor again shows its error above the old result", async ({
+  context,
+  openPanel,
+}) => {
+  const broken: StubStep = { rawContent: "not json" };
+  const stub = createLlmStub([broken, broken, broken]);
+  await routeLlm(context, stub);
+  const { tabId } = await openJobTab(context, LEVER_URL, "lever-job.html");
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, {
+    settings: makeSettings(),
+    profile: makeProfile(),
+    resumes: [makeResume(), frontend],
+    history: [makeHistoryRecord({ url: LEVER_URL, date: "2020-01-01T00:00:00Z", score: 84 })],
+  });
+  await panel.reload();
+
+  await panel.getByRole("button", { name: "Tailor again" }).click();
+  await panel.getByRole("button", { name: "Tailor", exact: true }).click();
+  await expect(
+    panel.getByText("The model's reply did not match the expected format"),
+  ).toBeVisible();
+  await expect(panel.getByText("Failed", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Target reached · 84/100")).toBeVisible();
+  expect(stub.calls).toHaveLength(3);
+});
+
+test("Removing a flagged skill makes no call, keeps the score and says so", async ({
+  context,
+  openPanel,
+}) => {
+  const stub = createLlmStub([tailorStep(), scoreStep(85)]);
+  await routeLlm(context, stub);
+  const panel = await openJobPanel(context, openPanel);
+
+  await panel.getByRole("button", { name: "Tailor" }).click();
+  await expect(panel.getByText("1 skill needs your approval")).toBeVisible();
+  await panel.getByRole("button", { name: "Remove" }).click();
+
+  await expect(panel.getByText("Scored before you removed 1 skill")).toBeVisible();
+  await expect(panel.getByText("Target reached · 85/100")).toBeVisible();
+  await expect(panel.getByText("PDF ready", { exact: true })).toBeVisible();
+  expect(stub.calls).toHaveLength(2);
+});

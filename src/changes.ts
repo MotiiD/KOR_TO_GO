@@ -63,3 +63,37 @@ export function listChanges(base: Resume, tailored: Resume): Change[] {
   for (const skill of added) changes.push({ kind: "skill-added", skill });
   return changes;
 }
+
+// One short line per kind of change, for the result view.
+export function summarizeChanges(changes: Change[]): string[] {
+  const lines: string[] = [];
+  let reworded = 0;
+  for (const change of changes) {
+    switch (change.kind) {
+      case "headline":
+        lines.push(`Headline: ${change.before} to ${change.after}`);
+        break;
+      case "city":
+        lines.push(`City: ${change.before} to ${change.after}`);
+        break;
+      case "summary":
+        lines.push("Summary rewritten");
+        break;
+      case "bullet-reworded":
+        reworded += 1;
+        break;
+      case "bullets-reordered":
+        lines.push(`Bullets reordered at ${change.employer}`);
+        break;
+      case "skills-reordered":
+        lines.push("Skills reordered");
+        break;
+      case "skill-added":
+        lines.push(`Skill added: ${change.skill}`);
+        break;
+    }
+  }
+  if (reworded > 0)
+    lines.push(reworded === 1 ? "1 bullet reworded" : `${reworded} bullets reworded`);
+  return lines;
+}

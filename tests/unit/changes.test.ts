@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listChanges } from "../../src/changes";
+import { listChanges, summarizeChanges } from "../../src/changes";
 import { makeResume } from "../helpers/factories";
 
 const base = makeResume();
@@ -60,5 +60,34 @@ describe("listChanges", () => {
   it("does not call an added skill a reorder", () => {
     const tailored = makeResume({ skills: [...base.skills, "PostgreSQL"] });
     expect(listChanges(base, tailored)).toEqual([{ kind: "skill-added", skill: "PostgreSQL" }]);
+  });
+});
+
+describe("summarizeChanges", () => {
+  it("writes one line per kind and counts reworded bullets", () => {
+    expect(
+      summarizeChanges([
+        { kind: "headline", before: "A", after: "B" },
+        { kind: "summary", before: "x", after: "y" },
+        { kind: "city", before: "Lisbon", after: "Berlin" },
+        { kind: "bullet-reworded", employer: "E", before: "a", after: "b" },
+        { kind: "bullet-reworded", employer: "E", before: "c", after: "d" },
+        { kind: "bullets-reordered", employer: "E" },
+        { kind: "skills-reordered" },
+        { kind: "skill-added", skill: "Vue" },
+      ]),
+    ).toEqual([
+      "Headline: A to B",
+      "Summary rewritten",
+      "City: Lisbon to Berlin",
+      "Bullets reordered at E",
+      "Skills reordered",
+      "Skill added: Vue",
+      "2 bullets reworded",
+    ]);
+    expect(
+      summarizeChanges([{ kind: "bullet-reworded", employer: "E", before: "a", after: "b" }]),
+    ).toEqual(["1 bullet reworded"]);
+    expect(summarizeChanges([])).toEqual([]);
   });
 });

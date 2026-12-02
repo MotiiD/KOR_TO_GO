@@ -1,11 +1,24 @@
-export type Tone = "pass" | "close" | "low" | "action" | "neutral";
+import type { Tone } from "../../../src/runState";
 
 interface StateBadgeProps {
   label: string;
   tone: Tone;
 }
 
-// Color is never the only signal: the label always sits inside the badge.
+// Numbers (rounds, scores) are set in the mono font. Color is never the only signal: the label is always inside.
 export function StateBadge({ label, tone }: StateBadgeProps) {
-  return <span className={`badge ${tone}`}>{label}</span>;
+  const parts = label.split(/(\d+(?:\/\d+)?)/);
+  return (
+    <span className={`badge ${tone}`}>
+      {parts.map((part, index) =>
+        index % 2 === 1 ? (
+          <span key={index} className="mono">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </span>
+  );
 }
