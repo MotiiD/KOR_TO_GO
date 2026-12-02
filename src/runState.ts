@@ -1,6 +1,6 @@
 import { MAX_ROUNDS } from "./config";
 import { pendingCount } from "./approval";
-import type { HistoryRecord, Outcome, Run } from "./model";
+import { isActiveStatus, type HistoryRecord, type Outcome, type Run } from "./model";
 
 export type Tone = "pass" | "close" | "low" | "action" | "neutral";
 
@@ -25,7 +25,7 @@ export function outcomeDisplay(outcome: Outcome): Display {
 // The state badge: what is happening, or what the finished version needs next.
 export function displayState(run: Run | null, record: HistoryRecord | undefined): Display | null {
   const status = run?.status;
-  if (run && (status === "tailoring" || status === "scoring")) {
+  if (run && status && isActiveStatus(status)) {
     const scored = status === "scoring" && run.rounds.find((r) => r.round === run.round);
     const step = scored ? `${scored.score}/100` : status;
     return { label: `Round ${run.round} of ${MAX_ROUNDS}: ${step}`, tone: "action" };
@@ -37,5 +37,5 @@ export function displayState(run: Run | null, record: HistoryRecord | undefined)
       pending === 1 ? "1 skill needs your approval" : `${pending} skills need your approval`;
     return { label, tone: "close" };
   }
-  return status && status !== "tailoring" && status !== "scoring" ? outcomeDisplay(status) : null;
+  return status && !isActiveStatus(status) ? outcomeDisplay(status) : null;
 }

@@ -121,8 +121,7 @@ export const getHistory = () => read(historyRecord);
 export const watchHistory = (onChange: (history: HistoryRecord[]) => void) =>
   watch(historyRecord, onChange);
 
-export async function findHistoryByUrl(url: string): Promise<HistoryRecord | undefined> {
-  const history = await getHistory();
+export function findHistoryByUrl(history: HistoryRecord[], url: string): HistoryRecord | undefined {
   return history.find((r) => r.url === url);
 }
 

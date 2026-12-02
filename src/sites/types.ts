@@ -1,6 +1,6 @@
 import type { JobPosting } from "../model";
 
-export type Site = "linkedin" | "greenhouse" | "lever";
+export type Site = Exclude<JobPosting["site"], "pasted">;
 
 export interface SiteAdapter {
   site: Site;

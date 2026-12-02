@@ -225,6 +225,27 @@ describe("guard: rule 3, no invented numbers", () => {
     });
   }
 
+  it("does not let digits from the phone number or the LinkedIn url license a number", () => {
+    const reply = makeTailorReply(base);
+    const entry = firstExperience(reply);
+    const result = run({
+      summary: "Served 351 customers.",
+      experience: [
+        {
+          ...entry,
+          bullets: entry.bullets.map((b, i) =>
+            i === 0 ? { ...b, text: "Grew traffic 555%." } : b,
+          ),
+        },
+        ...reply.experience.slice(1),
+      ],
+    });
+    expect(result.resume.summary).toBe(base.summary);
+    expect(result.resume.experience[0]?.bullets[0]?.text).toBe(
+      base.experience[0]?.bullets[0]?.text,
+    );
+  });
+
   it("allows numbers that are in the base, and 1,000 equals 1000", () => {
     const withThousand = makeResume({
       experience: [

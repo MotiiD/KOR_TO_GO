@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { BrowserContext, Page } from "@playwright/test";
+import { extractText, getDocumentProxy } from "unpdf";
 import { expect, openJobTab, routeLlm, seedStorage, test } from "../helpers/extension";
 import {
   makeFrontendResume,
@@ -153,6 +154,51 @@ test("a failed Tailor again shows its error above the old result", async ({
   await expect(panel.getByText("Failed", { exact: true })).toBeVisible();
   await expect(panel.getByText("Target reached · 84/100")).toBeVisible();
   expect(stub.calls).toHaveLength(3);
+});
+
+test("a dishonest tailor reply is repaired by the guard, in the result and in the PDF", async ({
+  context,
+  openPanel,
+}) => {
+  const dishonest = makeTailorReply(frontend, {
+    headline: "Senior Frontend Engineer",
+    summary: "Frontend engineer who saved $7M a year.",
+    city: "Munich",
+    experience: frontend.experience.map((entry) => ({
+      id: entry.id,
+      employer: "Globex",
+      title: "CTO",
+      start: "2010",
+      end: "2012",
+      bullets: entry.bullets.map((b) => ({ sourceId: b.id, text: `${b.text} Cut costs by 75%.` })),
+    })),
+  });
+  const stub = createLlmStub([{ content: dishonest }, scoreStep(90)]);
+  await routeLlm(context, stub);
+  const panel = await openJobPanel(context, openPanel);
+
+  await panel.getByRole("button", { name: "Tailor" }).click();
+  await expect(panel.getByText("Target reached · 90/100")).toBeVisible();
+  await expect(panel.getByText("The guard reverted")).toBeVisible();
+  await expect(panel.getByText("Kept the employer, title and dates of Paperlane")).toBeVisible();
+  await expect(panel.getByText(/^Reverted a bullet that added a number/)).toBeVisible();
+  await expect(panel.getByText(/^Kept your summary/)).toBeVisible();
+  await expect(
+    panel.getByText("Kept the city Lisbon · Open to relocation: the tailor wanted Munich"),
+  ).toBeVisible();
+
+  const [download] = await Promise.all([
+    panel.waitForEvent("download"),
+    panel.getByRole("button", { name: "Download PDF" }).click(),
+  ]);
+  const pdf = await getDocumentProxy(new Uint8Array(readFileSync(await download.path())));
+  const { text } = await extractText(pdf, { mergePages: true });
+  expect(text).toContain("Paperlane");
+  expect(text).toContain("Senior Frontend Engineer");
+  expect(text).toContain("Lisbon · Open to relocation");
+  for (const invented of ["Globex", "CTO", "75%", "$7M", "Munich"]) {
+    expect(text).not.toContain(invented);
+  }
 });
 
 test("Removing a flagged skill makes no call, keeps the score and says so", async ({

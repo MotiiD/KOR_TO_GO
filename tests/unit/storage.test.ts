@@ -134,8 +134,8 @@ describe("storage", () => {
       "https://example.com/b",
       "https://example.com/a",
     ]);
-    expect(await findHistoryByUrl("https://example.com/a")).toBeDefined();
-    expect(await findHistoryByUrl("https://example.com/none")).toBeUndefined();
+    expect(findHistoryByUrl(await getHistory(), "https://example.com/a")).toBeDefined();
+    expect(findHistoryByUrl(await getHistory(), "https://example.com/none")).toBeUndefined();
 
     await saveHistoryRecord({ ...makeRecord("https://example.com/a"), score: 90 });
     const history = await getHistory();
@@ -149,7 +149,7 @@ describe("storage", () => {
     await updateFlags("https://example.com/a", [
       { id: "f1", skill: "PostgreSQL", closeTo: "MySQL", status: "approved" },
     ]);
-    const record = await findHistoryByUrl("https://example.com/a");
+    const record = findHistoryByUrl(await getHistory(), "https://example.com/a");
     expect(record?.status).toBe("applied");
     expect(record?.flags[0]?.status).toBe("approved");
   });

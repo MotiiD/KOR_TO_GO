@@ -7,7 +7,7 @@ import {
 } from "../src/config";
 import { formatCost } from "../src/format";
 import { runLoop } from "../src/loop";
-import { JobPostingSchema, ProfileSchema, ResumeSchema } from "../src/model";
+import { JobPostingSchema, ProfileSchema, ResumeSchema, SettingsSchema } from "../src/model";
 import { score } from "../src/scorer";
 import { tailor } from "../src/tailor";
 
@@ -34,9 +34,13 @@ if (!jobPath) fail("Usage: npm run live -- --job tests/fixtures/jobs/<file>");
 const job = JobPostingSchema.parse(readJson(jobPath));
 const base = ResumeSchema.parse(readJson("tests/fixtures/resumes/alex-rivera.json"));
 const profile = ProfileSchema.parse(readJson("tests/fixtures/profiles/alex-rivera.json"));
-const tailorModel = process.env.TAILOR_MODEL?.trim() || DEFAULT_TAILOR_MODEL;
-const scorerModel = process.env.SCORER_MODEL?.trim() || DEFAULT_SCORER_MODEL;
-if (tailorModel === scorerModel) fail("TAILOR_MODEL and SCORER_MODEL must be different models");
+const settings = SettingsSchema.safeParse({
+  apiKey,
+  tailorModel: process.env.TAILOR_MODEL?.trim() || DEFAULT_TAILOR_MODEL,
+  scorerModel: process.env.SCORER_MODEL?.trim() || DEFAULT_SCORER_MODEL,
+});
+if (!settings.success) fail(settings.error.issues[0]?.message ?? "Invalid settings");
+const { tailorModel, scorerModel } = settings.data;
 
 console.log(`Job: ${job.title} at ${job.company} (${job.location})`);
 console.log(`Models: tailor ${tailorModel}, scorer ${scorerModel}`);

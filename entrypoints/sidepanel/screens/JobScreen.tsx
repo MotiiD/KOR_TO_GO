@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { browser } from "wxt/browser";
 import { ReadJobReplySchema, StartRunReplySchema } from "../../../src/messages";
-import type { JobPosting, Resume } from "../../../src/model";
+import { isActiveStatus, type JobPosting, type Resume } from "../../../src/model";
 import { pickBaseResume } from "../../../src/pick";
 import { adapterFor } from "../../../src/sites";
 import { UNREADABLE_REASON } from "../../../src/sites/serve";
 import type { SiteAdapter } from "../../../src/sites/types";
 import {
+  findHistoryByUrl,
   getHistory,
   getResumes,
   getRun,
@@ -215,7 +216,7 @@ function JobPane({
   if (!history || run === undefined) return <p className="muted">Loading</p>;
 
   const myRun = run?.jobUrl === url ? run : null;
-  const active = myRun?.status === "tailoring" || myRun?.status === "scoring";
+  const active = myRun !== null && isActiveStatus(myRun.status);
   if (active) return <RunProgress run={myRun} />;
   if (starting) {
     return (
@@ -225,7 +226,7 @@ function JobPane({
     );
   }
 
-  const record = history.find((r) => r.url === url);
+  const record = findHistoryByUrl(history, url);
   // A run that ended without replacing the saved result (failed early, cost limit) still has to be shown.
   const unsaved = myRun && (!record || Date.parse(myRun.startedAt) > Date.parse(record.date));
   if (record && !again) {

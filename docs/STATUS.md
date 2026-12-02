@@ -32,6 +32,10 @@ On a network that inspects TLS, set `$env:NODE_OPTIONS="--use-system-ca"` before
 - A run uses the models and prompts as written; nothing has been run against a real model yet, because no OpenRouter key was available while building. The retry, cost and schema handling are covered with stubbed replies only.
 - Content scripts only exist on pages opened after the extension was installed or reloaded; reload the job page once after installing.
 
+## Decisions waiting for a yes
+
+Decisions 1 to 4 in `docs/PLAN.md` section 10 were settled. Decisions 5 to 10 were built as proposed and still need Matvey's yes: Tailor again replaces the record, a failed run with no scored version is not saved, the base resume is picked locally, coverage counts `src/**` only, numbers written as words are not caught, and contact details live on each resume.
+
 ## For Matvey to check
 
 - `npm run live` with a real key, up to 3 times (phase 4 and phase 6 criteria).

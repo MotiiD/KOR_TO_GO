@@ -407,16 +407,16 @@ Build:
 - `tests/helpers/extension.ts`, `tests/helpers/llmStub.ts` (the reply builders), `tests/helpers/factories.ts`, `tests/fixtures/resumes/alex-rivera.json` (fictional).
 
 Success criteria:
-- [ ] `npm install` succeeds on Windows and installs the Husky hook (`.husky/pre-commit` runs `npm run check`).
-- [ ] `npm run e2e:install` installs Chromium.
-- [ ] `npm run build` writes `.output/chrome-mv3/manifest.json` with `side_panel`, `permissions` `["sidePanel", "storage"]` and the four host permissions, and no `tabs`, `downloads` or `<all_urls>`.
-- [ ] `model.test.ts`: valid records parse; a `Settings` with equal models fails; a resume missing a bullet id fails.
-- [ ] `storage.test.ts`: each record round-trips through the fake browser; a missing key returns its default; a malformed stored value throws a clear error; `saveSettings` with equal models throws; `findHistoryByUrl` and `setHistoryStatus` work; `watchRun` fires on change.
-- [ ] `format.test.ts`: `formatCost(0.0344)` is `$0.034`; `formatDate("2026-12-02T10:00:00Z")` is `2 Dec 2026`; `scoreTone` gives pass at 80, close at 60 and 79, low at 59.
-- [ ] `smoke.spec.ts` passes (panel shell, and the stub answers a `fetch` made inside the service worker).
+- [x] `npm install` succeeds on Windows and installs the Husky hook (`.husky/pre-commit` runs `npm run check`).
+- [x] `npm run e2e:install` installs Chromium.
+- [x] `npm run build` writes `.output/chrome-mv3/manifest.json` with `side_panel`, `permissions` `["sidePanel", "storage"]` and the four host permissions, and no `tabs`, `downloads` or `<all_urls>`.
+- [x] `model.test.ts`: valid records parse; a `Settings` with equal models fails; a resume missing a bullet id fails.
+- [x] `storage.test.ts`: each record round-trips through the fake browser; a missing key returns its default; a malformed stored value throws a clear error; `saveSettings` with equal models throws; `findHistoryByUrl` and `setHistoryStatus` work; `watchRun` fires on change.
+- [x] `format.test.ts`: `formatCost(0.0344)` is `$0.034`; `formatDate("2026-12-02T10:00:00Z")` is `2 Dec 2026`; `scoreTone` gives pass at 80, close at 60 and 79, low at 59.
+- [x] `smoke.spec.ts` passes (panel shell, and the stub answers a `fetch` made inside the service worker).
 - [ ] Browser check: `npm run dev`, click the toolbar icon, the side panel opens with the Navy header and four tabs, and follows the system's light and dark setting. Checked with a Playwright screenshot of the built panel in light and dark; the manual toolbar click is still for Matvey.
-- [ ] `npm run lint` fails on a scratch file containing `const x: any = 1`, `y as string` and `chrome.storage.sync.get()` (then the file is deleted).
-- [ ] `npm run check` passes
+- [x] `npm run lint` fails on a scratch file containing `const x: any = 1`, `y as string` and `chrome.storage.sync.get()` (then the file is deleted).
+- [x] `npm run check` passes
 
 ## 5. Phase 2: Resumes, profile and settings
 
@@ -427,12 +427,12 @@ Build:
 - Job screen setup notice when the API key or resumes are missing.
 
 Success criteria:
-- [ ] `storage.test.ts` extended: deleting a resume leaves the others; saving a profile keeps the willing cities' order.
-- [ ] `resumes.spec.ts` and `settings.spec.ts` pass (section 2).
-- [ ] A resume form with an empty employer or an experience entry with no bullets shows a field error and doesn't save.
-- [ ] Browser check: enter the fictional profile and one resume for Alex Rivera; close and reopen the panel; everything is still there. In the service worker console, `chrome.storage.sync.get()` returns `{}`. Covered by `settings.spec.ts` and `resumes.spec.ts` in the built extension (reload keeps data, `storage.sync` is empty, the key is a password field and is not in the panel console); the worker console and a manual pass are still for Matvey.
-- [ ] Browser check: the API key field is a password field and the key appears nowhere in the panel's or the worker's console. Covered by `settings.spec.ts` and `resumes.spec.ts` in the built extension (reload keeps data, `storage.sync` is empty, the key is a password field and is not in the panel console); the worker console and a manual pass are still for Matvey.
-- [ ] `npm run check` passes
+- [x] `storage.test.ts` extended: deleting a resume leaves the others; saving a profile keeps the willing cities' order.
+- [x] `resumes.spec.ts` and `settings.spec.ts` pass (section 2).
+- [x] A resume form with an empty employer or an experience entry with no bullets shows a field error and doesn't save.
+- [ ] Browser check: enter the fictional profile and one resume for Alex Rivera; close and reopen the panel; everything is still there. In the service worker console, `chrome.storage.sync.get()` returns `{}`. Done in e2e (`resumes.spec.ts`, `settings.spec.ts`: reload keeps the data, `storage.sync` is empty). Still for Matvey: the same by hand, and the worker console.
+- [ ] Browser check: the API key field is a password field and the key appears nowhere in the panel's or the worker's console. Done in e2e for the password field and the panel console (`settings.spec.ts`); the code has no `console` calls (ESLint). Still for Matvey: a look at the worker console.
+- [x] `npm run check` passes
 
 ## 6. Phase 3: Reading the job and picking a resume
 
@@ -443,13 +443,13 @@ Build:
 - `src/pick.ts`, `src/messages.ts`; `useActiveJobTab`; `PasteJobForm`; the Job screen's Reading job and Ready states; the history lookup (showing a stored record and "Tailor again" is wired here; records appear in phase 5).
 
 Success criteria:
-- [ ] `linkedin.test.ts`, `greenhouse.test.ts`, `lever.test.ts`: each fixture yields the exact title, company, location and a description that keeps its paragraph breaks and bullets; `matches` and `canonicalUrl` cover every URL form in 1.12 and reject other paths on the same host (for example a Lever company list page); the no-JSON-LD fixture still reads through selectors; the broken fixture returns `null`.
-- [ ] `jsonld.test.ts`: finds a `JobPosting` inside an `@graph` and in an array, and ignores other types.
-- [ ] `pick.test.ts`: with a backend and a frontend resume, a backend job picks backend and the reason names matching skills; ties go to the first; one resume is always picked with a reason.
-- [ ] `messages.test.ts`: valid messages parse, unknown types fail.
-- [ ] `read-job.spec.ts` passes (section 2).
+- [x] `linkedin.test.ts`, `greenhouse.test.ts`, `lever.test.ts`: each fixture yields the exact title, company, location and a description that keeps its paragraph breaks and bullets; `matches` and `canonicalUrl` cover every URL form in 1.12 and reject other paths on the same host (for example a Lever company list page); the no-JSON-LD fixture still reads through selectors; the broken fixture returns `null`.
+- [x] `jsonld.test.ts`: finds a `JobPosting` inside an `@graph` and in an array, and ignores other types.
+- [x] `pick.test.ts`: with a backend and a frontend resume, a backend job picks backend and the reason names matching skills; ties go to the first; one resume is always picked with a reason.
+- [x] `messages.test.ts`: valid messages parse, unknown types fail.
+- [x] `read-job.spec.ts` passes (section 2).
 - [ ] Browser check: on one real public job page on each of Greenhouse, Lever and LinkedIn, the panel shows the right title, company and location. Any selector that needed changing is fixed in the adapter and its fixture. Checked offline: the Greenhouse and Lever adapters read a real public page saved from the web (title, company, location and description correct). LinkedIn could not be checked: the public page is behind an anti-bot wall and the signed-in selectors need Matvey's account. Still for Matvey.
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ## 7. Phase 4: The engine (OpenRouter client, tailor, scorer, guard, loop)
 
@@ -460,15 +460,15 @@ Build:
 - `scripts/live.ts`, `vite.live.config.ts`; it loads a job fixture, `tests/fixtures/resumes/alex-rivera.json` and a fictional profile, takes the models from `TAILOR_MODEL` and `SCORER_MODEL` or the defaults, and prints each round, the final outcome, the reverts, the flags and the total cost.
 
 Success criteria:
-- [ ] `openrouter.test.ts` (with the stub as `fetchFn`): a good reply returns the value, the cost and 1 attempt; bad JSON, a schema failure, a 500 and a timeout each retry and succeed on attempt 3; three failures throw `LlmError` with the summed cost and 3 attempts; the request goes to `https://openrouter.ai/api/v1/chat/completions` with `Bearer <key>` and `response_format` set; the key is never in an error message; 401 gives "OpenRouter rejected the API key".
-- [ ] `tailor.test.ts` and `scorer.test.ts`: the prompt contains the job and the resume; rounds 2+ include the suggestions; the scorer's input contains no base resume and no JSON; models and temperatures come from the arguments and config.
-- [ ] `city.test.ts` and `honesty.test.ts`: every case listed for rules 2–6 in section 3, plus decision 1: a reply that leaves out a base bullet still has it (base wording, at the end of its entry), and a bullet with an unknown or repeated `sourceId` is dropped, so each entry always has exactly as many bullets as its base.
-- [ ] `loop.test.ts`: stops at the first round ≥ 80 (round 2 of a 72, 85, 90 script makes 4 calls); 5 rounds of 70 give "best-of-rounds" with 10 calls; costs of 0.03 per call stop at "cost-limit" with a total ≤ 0.10; a forecast that would cross the cap stops before the call; failure in round 3 returns "failed" with round 2's best and its cost included; failure in round 1 returns "failed" and no best; `onProgress` sees tailoring, scoring and scored for each round in order.
-- [ ] `changes.test.ts`: each change kind is detected; an unchanged resume gives no changes.
-- [ ] `resumeText.test.ts`: every section appears in order; the location line includes "Open to relocation" when set.
+- [x] `openrouter.test.ts` (with the stub as `fetchFn`): a good reply returns the value, the cost and 1 attempt; bad JSON, a schema failure, a 500 and a timeout each retry and succeed on attempt 3; three failures throw `LlmError` with the summed cost and 3 attempts; the request goes to `https://openrouter.ai/api/v1/chat/completions` with `Bearer <key>` and `response_format` set; the key is never in an error message; 401 gives "OpenRouter rejected the API key".
+- [x] `tailor.test.ts` and `scorer.test.ts`: the prompt contains the job and the resume; rounds 2+ include the suggestions; the scorer's input contains no base resume and no JSON; models and temperatures come from the arguments and config.
+- [x] `city.test.ts` and `honesty.test.ts`: every case listed for rules 2–6 in section 3, plus decision 1: a reply that leaves out a base bullet still has it (base wording, at the end of its entry), and a bullet with an unknown or repeated `sourceId` is dropped, so each entry always has exactly as many bullets as its base.
+- [x] `loop.test.ts`: stops at the first round ≥ 80 (round 2 of a 72, 85, 90 script makes 4 calls); 5 rounds of 70 give "best-of-rounds" with 10 calls; costs of 0.03 per call stop at "cost-limit" with a total ≤ 0.10; a forecast that would cross the cap stops before the call; failure in round 3 returns "failed" with round 2's best and its cost included; failure in round 1 returns "failed" and no best; `onProgress` sees tailoring, scoring and scored for each round in order.
+- [x] `changes.test.ts`: each change kind is detected; an unchanged resume gives no changes.
+- [x] `resumeText.test.ts`: every section appears in order; the location line includes "Open to relocation" when set.
 - [ ] `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` with a real key in `.env` prints each round as `Round 1 of 5: 71/100  $0.004`, then the outcome and the total cost, which is at most `$0.100`. Run at most 3 times this phase. Not run: there is no OpenRouter key on this machine. The script builds and runs; Matvey runs it with his key.
-- [ ] `npm run live` without `.env` fails with "OPENROUTER_API_KEY is missing in .env", not a stack trace.
-- [ ] `npm run check` passes
+- [x] `npm run live` without `.env` fails with "OPENROUTER_API_KEY is missing in .env", not a stack trace.
+- [x] `npm run check` passes
 
 ## 8. Phase 5: Running it from the side panel
 
@@ -478,14 +478,14 @@ Build:
 - Job screen: progress (`Round 3 of 5: tailoring`, `Round 3 of 5: 74/100`, `Cost: $0.034`), the outcome header, `ResultView` (side by side, highlights, gaps, cost, reverts, flags with Approve and Remove), `StateBadge`.
 
 Success criteria:
-- [ ] `runState.test.ts`: every row of the states table maps to its label and tone, including `1 skill needs your approval` vs `2 skills need your approval`.
-- [ ] `approval.test.ts`: approving and removing update the flag; `resumeForPdf` is `null` with one pending flag, drops removed skills, keeps approved ones.
-- [ ] `background` logic (the handler, as a function taking its deps): refuses a second run while one is active; refuses without an API key; writes a history record when a version exists and none when round 1 failed; `recoverInterruptedRun` turns `tailoring` into `failed` with the message and leaves finished runs alone.
-- [ ] `keepalive.test.ts` (fake timers): calls the API every 20 s and stops when told.
-- [ ] `run.spec.ts` passes for Target reached, Best of 5 rounds, Cost limit reached and Failed (section 2), up to the approval step.
-- [ ] `run.spec.ts`: clicking Remove on a flag makes no call to the stub, keeps the same score, and shows "Scored before you removed 1 skill".
+- [x] `runState.test.ts`: every row of the states table maps to its label and tone, including `1 skill needs your approval` vs `2 skills need your approval`.
+- [x] `approval.test.ts`: approving and removing update the flag; `resumeForPdf` is `null` with one pending flag, drops removed skills, keeps approved ones.
+- [x] `background` logic (the handler, as a function taking its deps): refuses a second run while one is active; refuses without an API key; writes a history record when a version exists and none when round 1 failed; `recoverInterruptedRun` turns `tailoring` into `failed` with the message and leaves finished runs alone.
+- [x] `keepalive.test.ts` (fake timers): calls the API every 20 s and stops when told.
+- [x] `run.spec.ts` passes for Target reached, Best of 5 rounds, Cost limit reached and Failed (section 2), up to the approval step.
+- [x] `run.spec.ts`: clicking Remove on a flag makes no call to the stub, keeps the same score, and shows "Scored before you removed 1 skill".
 - [ ] Browser check: with a real key on a real job page, Tailor shows each round live; closing the panel mid-run and reopening it shows the current round; the run finishes; the result shows highlights and any flags. At most 3 real runs this phase. Not done: there is no OpenRouter key on this machine. The same flow runs end to end in `run.spec.ts` with the model stubbed; the closing and reopening of the panel is still for Matvey.
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ## 9. Phase 6: The PDF and history
 
@@ -496,14 +496,14 @@ Build:
 - The whole-branch review against `main` (PROCESS: Implementing).
 
 Success criteria:
-- [ ] `pdf.test.ts`: `pdfFileName` for `Matvey Dubrovsky` + `Backend Developer` is `Matvey_D_Backend_Developer.pdf`, and handles punctuation, extra spaces, a one-word name and non-Latin-1 characters; `buildPdf` of the fixture resume loads back in pdf-lib with 1 page of A4 size (595.28 × 841.89 pt) and Helvetica as its only font, and a resume with 40 bullets gives 2+ pages; `unpdf` extracts text containing the name, the headline, every employer, every bullet and every skill; smart quotes and en dashes don't throw.
-- [ ] `run.spec.ts` extended: after approving every flag the badge is `PDF ready`, the download is named `Alex_R_Backend_Developer.pdf` and its first bytes are `%PDF`; with one flag pending there is no Download button.
-- [ ] `history.spec.ts` passes (section 2).
-- [ ] Browser check: a real run's PDF opens in Chrome's viewer, reads cleanly, and its text can be selected and copied in order. Covered by e2e here (the download is named correctly and starts with `%PDF`; the History row shows the date and the cost in the right format); a look at a real run is still for Matvey.
-- [ ] Browser check: the History tab shows the date as `2 Dec 2026` style and the cost as `$0.0xx`. Covered by e2e here (the download is named correctly and starts with `%PDF`; the History row shows the date and the cost in the right format); a look at a real run is still for Matvey.
+- [x] `pdf.test.ts`: `pdfFileName` for `Matvey Dubrovsky` + `Backend Developer` is `Matvey_D_Backend_Developer.pdf`, and handles punctuation, extra spaces, a one-word name and non-Latin-1 characters; `buildPdf` of the fixture resume loads back in pdf-lib with 1 page of A4 size (595.28 × 841.89 pt) and Helvetica as its only font, and a resume with 40 bullets gives 2+ pages; `unpdf` extracts text containing the name, the headline, every employer, every bullet and every skill; smart quotes and en dashes don't throw.
+- [x] `run.spec.ts` extended: after approving every flag the badge is `PDF ready`, the download is named `Alex_R_Backend_Developer.pdf` and its first bytes are `%PDF`; with one flag pending there is no Download button.
+- [x] `history.spec.ts` passes (section 2).
+- [ ] Browser check: a real run's PDF opens in Chrome's viewer, reads cleanly, and its text can be selected and copied in order. Done in e2e only for the file name, the `%PDF` header and the extracted text (`run.spec.ts`). Still for Matvey: open one real PDF in Chrome.
+- [ ] Browser check: the History tab shows the date as `2 Dec 2026` style and the cost as `$0.0xx`. Done in e2e (`history.spec.ts` checks the row). Still for Matvey: a look at the real tab.
 - [ ] One `npm run live` run still passes as in phase 4. Not run: no OpenRouter key on this machine.
-- [ ] The whole-branch review is done and its findings are fixed or reported.
-- [ ] `npm run check` passes
+- [x] The whole-branch review is done and its findings are fixed or reported.
+- [x] `npm run check` passes
 
 ## 10. Decisions
 

@@ -116,6 +116,10 @@ export const RunSchema = z.object({
 });
 export type Run = z.infer<typeof RunSchema>;
 
+export function isActiveStatus(status: Run["status"]): status is "tailoring" | "scoring" {
+  return status === "tailoring" || status === "scoring";
+}
+
 export const HistoryStatusSchema = z.enum(["tailored", "applied", "rejected"]);
 export type HistoryStatus = z.infer<typeof HistoryStatusSchema>;
 

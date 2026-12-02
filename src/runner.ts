@@ -1,6 +1,14 @@
 import type { LoopInput, LoopResult, Progress } from "./loop";
 import type { StartRunReply, StartRunRequest } from "./messages";
-import type { HistoryRecord, Profile, Resume, Round, Run, Settings } from "./model";
+import {
+  isActiveStatus,
+  type HistoryRecord,
+  type Profile,
+  type Resume,
+  type Round,
+  type Run,
+  type Settings,
+} from "./model";
 
 export interface RunnerDeps {
   getSettings: () => Promise<Settings>;
@@ -20,10 +28,6 @@ export interface RunnerDeps {
 }
 
 export const INTERRUPTED_MESSAGE = "The run was interrupted. Tailor again.";
-
-function isActive(run: Run | null): boolean {
-  return run?.status === "tailoring" || run?.status === "scoring";
-}
 
 function refuse(error: string): { reply: StartRunReply; finished: Promise<void> } {
   return { reply: { ok: false, error }, finished: Promise.resolve() };
@@ -110,7 +114,8 @@ export function createRunner(deps: RunnerDeps) {
     if (starting) return refuse("A run is already active");
     starting = true;
     try {
-      if (isActive(await deps.getRun())) return refuse("A run is already active");
+      const current = await deps.getRun();
+      if (current && isActiveStatus(current.status)) return refuse("A run is already active");
       const settings = await deps.getSettings();
       if (settings.apiKey === "") return refuse("Add your OpenRouter API key in Settings");
       const resume = (await deps.getResumes()).find((r) => r.id === request.resumeId);
@@ -143,7 +148,7 @@ export function createRunner(deps: RunnerDeps) {
   // A run still marked active when the worker starts belongs to a worker that died.
   async function recoverInterruptedRun(): Promise<void> {
     const run = await deps.getRun();
-    if (run && isActive(run)) {
+    if (run && isActiveStatus(run.status)) {
       await deps.saveRun({ ...run, status: "failed", error: INTERRUPTED_MESSAGE });
     }
   }

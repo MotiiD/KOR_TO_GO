@@ -8,7 +8,6 @@ import type {
   Resume,
   TailorReply,
 } from "./model";
-import { resumeToText } from "./resumeText";
 
 export interface GuardContext {
   job: JobPosting;
@@ -19,6 +18,23 @@ export interface GuardResult {
   resume: Resume;
   flags: Flag[];
   reverts: string[];
+}
+
+// Contact details and the city are left out: a phone number must not license "served 351 customers".
+function claimsText(resume: Resume): string {
+  return [
+    resume.headline,
+    resume.summary,
+    ...resume.experience.flatMap((e) => [
+      e.employer,
+      e.title,
+      e.start,
+      e.end,
+      ...e.bullets.map((b) => b.text),
+    ]),
+    ...resume.skills,
+    ...resume.education.flatMap((e) => [e.school, e.degree, e.start, e.end]),
+  ].join("\n");
 }
 
 // Numbers like 40, 2.5 and 1,000 (read as 1000). Words such as "five" are not caught.
@@ -167,7 +183,7 @@ function guardSkills(
 // Code, not the prompt, keeps the tailored resume honest: it is built from the base and takes from the reply only what the rules allow.
 export function guard(base: Resume, reply: TailorReply, ctx: GuardContext): GuardResult {
   const reverts: string[] = [];
-  const allowed = numbersIn(resumeToText(base));
+  const allowed = numbersIn(claimsText(base));
   const headlineAllowed = new Set([...allowed, ...numbersIn(ctx.job.title)]);
 
   const headline = reply.headline.trim();
