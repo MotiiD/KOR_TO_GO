@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { JobPosting } from "../../src/model";
 import { HistoryScreen } from "./screens/HistoryScreen";
 import { JobScreen } from "./screens/JobScreen";
 import { ResumesScreen } from "./screens/ResumesScreen";
@@ -7,6 +8,8 @@ import { TABS, type Tab } from "./tabs";
 
 export function App() {
   const [tab, setTab] = useState<Tab>("Job");
+  // A job opened from History, shown in the Job tab instead of the page the browser is on.
+  const [openJob, setOpenJob] = useState<JobPosting | null>(null);
 
   return (
     <>
@@ -27,9 +30,24 @@ export function App() {
         ))}
       </nav>
       <main className="screen">
-        {tab === "Job" && <JobScreen goTo={setTab} />}
+        {tab === "Job" && (
+          <JobScreen
+            goTo={setTab}
+            openJob={openJob}
+            onCloseOpenJob={() => {
+              setOpenJob(null);
+            }}
+          />
+        )}
         {tab === "Resumes" && <ResumesScreen />}
-        {tab === "History" && <HistoryScreen />}
+        {tab === "History" && (
+          <HistoryScreen
+            onOpen={(job) => {
+              setOpenJob(job);
+              setTab("Job");
+            }}
+          />
+        )}
         {tab === "Settings" && <SettingsScreen />}
       </main>
     </>

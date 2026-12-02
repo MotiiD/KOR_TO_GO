@@ -1,9 +1,18 @@
-import { appliedResume, pendingCount, removedCount, setFlag } from "../../../src/approval";
+import { useState } from "react";
+import {
+  appliedResume,
+  pendingCount,
+  removedCount,
+  resumeForPdf,
+  setFlag,
+} from "../../../src/approval";
 import { listChanges, summarizeChanges } from "../../../src/changes";
 import { formatCost, formatDate } from "../../../src/format";
 import type { Flag, HistoryRecord } from "../../../src/model";
+import { buildPdf, pdfFileName } from "../../../src/pdf";
 import { displayState, outcomeDisplay } from "../../../src/runState";
 import { updateFlags } from "../../../src/storage";
+import { downloadFile } from "../download";
 import { ResumeCompare } from "./ResumeCompare";
 import { StateBadge } from "./StateBadge";
 
@@ -55,6 +64,22 @@ export function ResultView({ record, onTailorAgain }: ResultViewProps) {
   const changes = summarizeChanges(listChanges(record.baseResume, tailored));
   const removed = removedCount(record);
   const pending = pendingCount(record);
+  const pdfResume = resumeForPdf(record);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  const download = async () => {
+    if (!pdfResume) return;
+    try {
+      const bytes = await buildPdf(pdfResume);
+      downloadFile(
+        bytes,
+        pdfFileName(pdfResume.contact.fullName, record.job.title),
+        "application/pdf",
+      );
+    } catch (e) {
+      setPdfError(e instanceof Error ? e.message : "Couldn't make the PDF");
+    }
+  };
 
   return (
     <div className="stack">
@@ -80,8 +105,23 @@ export function ResultView({ record, onTailorAgain }: ResultViewProps) {
         {removed > 0 && (
           <p>{`Scored before you removed ${removed} skill${removed === 1 ? "" : "s"}`}</p>
         )}
+        {pdfError && (
+          <p className="error" role="alert">
+            {pdfError}
+          </p>
+        )}
         <div className="row">
-          <button className="action" onClick={onTailorAgain}>
+          {pdfResume && (
+            <button
+              className="action"
+              onClick={() => {
+                void download();
+              }}
+            >
+              Download PDF
+            </button>
+          )}
+          <button className={pdfResume ? "plain" : "action"} onClick={onTailorAgain}>
             Tailor again
           </button>
         </div>

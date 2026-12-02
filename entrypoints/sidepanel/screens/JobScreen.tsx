@@ -266,7 +266,7 @@ function SiteJob({
   );
 }
 
-function PastedJob({ job, resumes }: { job: JobPosting; resumes: Resume[] }) {
+function JobFlow({ job, resumes }: { job: JobPosting; resumes: Resume[] }) {
   return (
     <JobPane
       url={job.url}
@@ -277,7 +277,7 @@ function PastedJob({ job, resumes }: { job: JobPosting; resumes: Resume[] }) {
 
 function OtherPage({ tabUrl, resumes }: { tabUrl: URL | null; resumes: Resume[] }) {
   const [pasted, setPasted] = useState<JobPosting | null>(null);
-  if (pasted) return <PastedJob job={pasted} resumes={resumes} />;
+  if (pasted) return <JobFlow job={pasted} resumes={resumes} />;
   return (
     <>
       <p>This page isn&apos;t a LinkedIn, Greenhouse or Lever job.</p>
@@ -294,9 +294,11 @@ function JobContent({ tab, resumes }: { tab: ActiveTab | null; resumes: Resume[]
 
 interface JobScreenProps {
   goTo: (tab: Tab) => void;
+  openJob: JobPosting | null;
+  onCloseOpenJob: () => void;
 }
 
-export function JobScreen({ goTo }: JobScreenProps) {
+export function JobScreen({ goTo, openJob, onCloseOpenJob }: JobScreenProps) {
   const { value: settings, error: settingsError } = useStored(getSettings, watchSettings);
   const { value: resumes, error: resumesError } = useStored(getResumes, watchResumes);
   const tab = useActiveJobTab();
@@ -341,5 +343,17 @@ export function JobScreen({ goTo }: JobScreenProps) {
     );
   }
 
+  if (openJob) {
+    return (
+      <>
+        <div className="row">
+          <button className="plain" onClick={onCloseOpenJob}>
+            Back to this page
+          </button>
+        </div>
+        <JobFlow key={openJob.url} job={openJob} resumes={resumes} />
+      </>
+    );
+  }
   return <JobContent key={tab?.url.href ?? "none"} tab={tab} resumes={resumes} />;
 }

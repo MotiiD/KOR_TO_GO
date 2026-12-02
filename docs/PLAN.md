@@ -499,9 +499,9 @@ Success criteria:
 - [ ] `pdf.test.ts`: `pdfFileName` for `Matvey Dubrovsky` + `Backend Developer` is `Matvey_D_Backend_Developer.pdf`, and handles punctuation, extra spaces, a one-word name and non-Latin-1 characters; `buildPdf` of the fixture resume loads back in pdf-lib with 1 page of A4 size (595.28 × 841.89 pt) and Helvetica as its only font, and a resume with 40 bullets gives 2+ pages; `unpdf` extracts text containing the name, the headline, every employer, every bullet and every skill; smart quotes and en dashes don't throw.
 - [ ] `run.spec.ts` extended: after approving every flag the badge is `PDF ready`, the download is named `Alex_R_Backend_Developer.pdf` and its first bytes are `%PDF`; with one flag pending there is no Download button.
 - [ ] `history.spec.ts` passes (section 2).
-- [ ] Browser check: a real run's PDF opens in Chrome's viewer, reads cleanly, and its text can be selected and copied in order.
-- [ ] Browser check: the History tab shows the date as `2 Dec 2026` style and the cost as `$0.0xx`.
-- [ ] One `npm run live` run still passes as in phase 4.
+- [ ] Browser check: a real run's PDF opens in Chrome's viewer, reads cleanly, and its text can be selected and copied in order. Covered by e2e here (the download is named correctly and starts with `%PDF`; the History row shows the date and the cost in the right format); a look at a real run is still for Matvey.
+- [ ] Browser check: the History tab shows the date as `2 Dec 2026` style and the cost as `$0.0xx`. Covered by e2e here (the download is named correctly and starts with `%PDF`; the History row shows the date and the cost in the right format); a look at a real run is still for Matvey.
+- [ ] One `npm run live` run still passes as in phase 4. Not run: no OpenRouter key on this machine.
 - [ ] The whole-branch review is done and its findings are fixed or reported.
 - [ ] `npm run check` passes
 

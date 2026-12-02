@@ -220,6 +220,19 @@ button.plain {
   padding: 8px 12px;
 }
 
+button.link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--action);
+  text-align: left;
+  text-decoration: underline;
+}
+
+tr.clickable {
+  cursor: pointer;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

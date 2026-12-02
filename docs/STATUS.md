@@ -1,6 +1,6 @@
 # Status
 
-Build 1 (Tailor) is in progress on the branch `build/tailor`. Phases 1 to 5 of 6 are done.
+Build 1 (Tailor) is built on the branch `build/tailor`, all 6 phases. What is left is Matvey's own checks with a real key and real pages (see the end of this file).
 
 ## Running it
 
@@ -8,21 +8,33 @@ Build 1 (Tailor) is in progress on the branch `build/tailor`. Phases 1 to 5 of 6
 npm install
 npm run e2e:install
 npm run dev     # Chrome with the extension; click the toolbar icon for the side panel
+npm run build   # .output/chrome-mv3, load it unpacked
 npm run check   # lint, format, typecheck, unit tests with coverage, e2e
+npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json   # real models, needs OPENROUTER_API_KEY in .env
 ```
 
-On a network that intercepts TLS, set `$env:NODE_OPTIONS="--use-system-ca"` before `npm run e2e:install`.
+On a network that inspects TLS, set `$env:NODE_OPTIONS="--use-system-ca"` before `npm run e2e:install`.
 
 ## Built
 
-- Phase 2: base resume form and list (create, edit, delete; new resumes prefilled from the profile), Profile and Settings screen (the API key is a password field; the same model for both is refused), `useStored` hook, and the setup notice on the Job tab.
-- Phase 1: WXT + React + TypeScript project, ESLint, Prettier, Vitest, Playwright and the Husky hook. `src/config.ts`, `src/model.ts`, `src/storage.ts`, `src/format.ts`. An empty branded side panel with four tabs. Test helpers (`llmStub`, `factories`, `extension`) and the fictional resume Alex Rivera.
-- Phase 3: site adapters for LinkedIn, Greenhouse and Lever (`src/sites/`), three content scripts that answer `read-job`, `pickBaseResume`, the Job tab states Reading job and Ready with the resume switch and the paste form, and the known-job record with "Tailor again". Fixtures of job pages and job texts are in `tests/fixtures/`.
-
-- Phase 4: the engine, with no UI. `src/llm/openrouter.ts` (retries, timeout, cost from usage data), `tailor.ts`, `scorer.ts`, the prompts, `resumeText.ts`, `city.ts`, `honesty.ts` (the guard for rules 2 to 6), `loop.ts` (target, 5 rounds, $0.10 cap with a forecast) and `changes.ts`. `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` runs it for real with `OPENROUTER_API_KEY` in `.env` (not yet run for real: no key was available while building).
-
-- Phase 5: the background runs the loop (`src/runner.ts`, with `keepalive.ts` and recovery of an interrupted run), the Job tab shows live progress, and the result view (side-by-side highlights, changes, flags to approve or remove, gaps, reverts, cost). `runState.ts` and `approval.ts` hold the state labels and rule 4. Without a PDF yet, the state badge says `PDF ready` once no flag is pending.
+- **Project:** WXT, React 18, TypeScript strict, ESLint (no `any`, no `as`, no `storage.sync`, no `console`, no cycles, the engine never imports `wxt/*` or storage), Prettier, Vitest (80% line coverage on `src/**`), Playwright with the built extension, Husky.
+- **Data:** `src/model.ts` (Zod schemas), `src/storage.ts` (the only `chrome.storage` access, local only), `src/config.ts` (every fixed number).
+- **Resumes, profile, settings:** forms in the side panel. The same model for tailor and scorer is refused.
+- **Reading jobs:** adapters for LinkedIn, Greenhouse and Lever in `src/sites/`, content scripts that answer `read-job`, a paste fallback, and a local pick of the closest base resume (`src/pick.ts`).
+- **Engine:** `src/llm/openrouter.ts` (60 s timeout, 2 retries, cost from usage data), `tailor.ts`, `scorer.ts`, `honesty.ts` (rules 2 to 6), `city.ts`, `loop.ts` (target 80, 5 rounds, $0.10 cap with a forecast), `changes.ts`.
+- **Running from the panel:** `src/runner.ts` in the background worker (keep-alive, recovery of an interrupted run), live progress, the result view with side-by-side highlights, flags to approve or remove, gaps, reverts and cost.
+- **PDF and history:** `src/pdf.ts` (A4, Helvetica, selectable text, `Matvey_D_Backend_Developer.pdf` style names), Download PDF only when no flag is pending (`src/approval.ts`), a History tab with status, and Tailor again replacing the record.
 
 ## Known limits
 
 - LinkedIn's signed-in selectors are unverified against a real account, and LinkedIn changes the URL before it redraws the job pane, so after switching jobs the panel may need "Read again".
+- Numbers written as words ("doubled", "five") are not caught by the guard (plan decision 9).
+- A run uses the models and prompts as written; nothing has been run against a real model yet, because no OpenRouter key was available while building. The retry, cost and schema handling are covered with stubbed replies only.
+- Content scripts only exist on pages opened after the extension was installed or reloaded; reload the job page once after installing.
+
+## For Matvey to check
+
+- `npm run live` with a real key, up to 3 times (phase 4 and phase 6 criteria).
+- A real run from the side panel, closing and reopening the panel mid-run (phase 5).
+- The Greenhouse, Lever and LinkedIn pages in Chrome, especially LinkedIn while signed in (phase 3).
+- A real PDF in Chrome's viewer (phase 6), and the manual toolbar click of phase 1.

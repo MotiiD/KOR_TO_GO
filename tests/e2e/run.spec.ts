@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, openJobTab, routeLlm, seedStorage, test } from "../helpers/extension";
 import {
@@ -69,8 +70,18 @@ test("Target reached: progress shows each round, then the result waits for appro
   await expect(panel.locator("del.diff").first()).toBeVisible();
   expect(stub.calls).toHaveLength(4);
 
+  await expect(panel.getByRole("button", { name: "Download PDF" })).toHaveCount(0);
+
   await panel.getByRole("button", { name: "Approve" }).click();
   await expect(panel.getByText("PDF ready", { exact: true })).toBeVisible();
+
+  const [download] = await Promise.all([
+    panel.waitForEvent("download"),
+    panel.getByRole("button", { name: "Download PDF" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("Alex_R_Frontend_Engineer.pdf");
+  const file = readFileSync(await download.path());
+  expect(file.subarray(0, 4).toString("latin1")).toBe("%PDF");
 });
 
 test("Best of 5 rounds: 10 calls and the best score is kept", async ({ context, openPanel }) => {
