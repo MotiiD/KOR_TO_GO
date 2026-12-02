@@ -3,9 +3,7 @@ import { HistoryScreen } from "./screens/HistoryScreen";
 import { JobScreen } from "./screens/JobScreen";
 import { ResumesScreen } from "./screens/ResumesScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
-
-const TABS = ["Job", "Resumes", "History", "Settings"] as const;
-type Tab = (typeof TABS)[number];
+import { TABS, type Tab } from "./tabs";
 
 export function App() {
   const [tab, setTab] = useState<Tab>("Job");
@@ -29,7 +27,7 @@ export function App() {
         ))}
       </nav>
       <main className="screen">
-        {tab === "Job" && <JobScreen />}
+        {tab === "Job" && <JobScreen goTo={setTab} />}
         {tab === "Resumes" && <ResumesScreen />}
         {tab === "History" && <HistoryScreen />}
         {tab === "Settings" && <SettingsScreen />}

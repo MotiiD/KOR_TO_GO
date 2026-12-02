@@ -57,7 +57,7 @@ export type Profile = z.infer<typeof ProfileSchema>;
 
 export const SettingsSchema = z
   .object({
-    apiKey: z.string(),
+    apiKey: z.string().trim(),
     tailorModel: required,
     scorerModel: required,
   })

@@ -40,6 +40,14 @@ export const test = base.extend<Fixtures>({
 
 export { expect } from "@playwright/test";
 
+export async function seedStorage(page: Page, data: Record<string, unknown>): Promise<void> {
+  await page.evaluate((items) => chrome.storage.local.set(items), data);
+}
+
+export async function readStorage(page: Page, area: "local" | "sync"): Promise<unknown> {
+  return page.evaluate((name) => chrome.storage[name].get(), area);
+}
+
 export async function routeLlm(context: BrowserContext, stub: LlmStub): Promise<void> {
   await context.route(OPENROUTER_URL, async (route) => {
     const result = stub.respond(route.request().postDataJSON());

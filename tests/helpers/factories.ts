@@ -1,6 +1,11 @@
 import { JobPostingSchema, ProfileSchema, ResumeSchema, SettingsSchema } from "../../src/model";
 import type { JobPosting, Profile, Resume, Settings } from "../../src/model";
-import alexRivera from "../fixtures/resumes/alex-rivera.json";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+const alexRivera: unknown = JSON.parse(
+  readFileSync(path.resolve("tests", "fixtures", "resumes", "alex-rivera.json"), "utf8"),
+);
 
 export function makeResume(overrides: Partial<Resume> = {}): Resume {
   return { ...ResumeSchema.parse(alexRivera), ...overrides };

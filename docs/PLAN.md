@@ -430,8 +430,8 @@ Success criteria:
 - [ ] `storage.test.ts` extended: deleting a resume leaves the others; saving a profile keeps the willing cities' order.
 - [ ] `resumes.spec.ts` and `settings.spec.ts` pass (section 2).
 - [ ] A resume form with an empty employer or an experience entry with no bullets shows a field error and doesn't save.
-- [ ] Browser check: enter the fictional profile and one resume for Alex Rivera; close and reopen the panel; everything is still there. In the service worker console, `chrome.storage.sync.get()` returns `{}`.
-- [ ] Browser check: the API key field is a password field and the key appears nowhere in the panel's or the worker's console.
+- [ ] Browser check: enter the fictional profile and one resume for Alex Rivera; close and reopen the panel; everything is still there. In the service worker console, `chrome.storage.sync.get()` returns `{}`. Covered by `settings.spec.ts` and `resumes.spec.ts` in the built extension (reload keeps data, `storage.sync` is empty, the key is a password field and is not in the panel console); the worker console and a manual pass are still for Matvey.
+- [ ] Browser check: the API key field is a password field and the key appears nowhere in the panel's or the worker's console. Covered by `settings.spec.ts` and `resumes.spec.ts` in the built extension (reload keeps data, `storage.sync` is empty, the key is a password field and is not in the panel console); the worker console and a manual pass are still for Matvey.
 - [ ] `npm run check` passes
 
 ## 6. Phase 3: Reading the job and picking a resume

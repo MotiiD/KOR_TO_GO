@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCost, formatDate, scoreTone } from "../../src/format";
+import { formatCost, formatDate, scoreTone, splitLines } from "../../src/format";
 
 describe("format", () => {
   it("formats cost with 3 decimals", () => {
@@ -10,6 +10,11 @@ describe("format", () => {
   it("formats dates like 2 Dec 2026", () => {
     expect(formatDate("2026-12-02T10:00:00Z")).toBe("2 Dec 2026");
     expect(formatDate("2026-01-09T10:00:00Z")).toBe("9 Jan 2026");
+  });
+
+  it("splits lines, trims them and drops empty ones", () => {
+    expect(splitLines(" Berlin \n\n Tel Aviv\r\n")).toEqual(["Berlin", "Tel Aviv"]);
+    expect(splitLines("")).toEqual([]);
   });
 
   it("maps scores to tones at the boundaries", () => {

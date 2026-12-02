@@ -16,6 +16,12 @@ describe("model", () => {
     expect(SettingsSchema.parse(makeSettings()).tailorModel).toBe("tailor/model");
   });
 
+  it("trims the API key", () => {
+    expect(SettingsSchema.parse(makeSettings({ apiKey: "  sk-or-test-key\n" })).apiKey).toBe(
+      "sk-or-test-key",
+    );
+  });
+
   it("rejects settings with the same model for both", () => {
     const result = SettingsSchema.safeParse(
       makeSettings({ tailorModel: "same/model", scorerModel: "same/model" }),
