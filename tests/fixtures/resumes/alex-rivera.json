@@ -1,0 +1,63 @@
+{
+  "id": "resume-backend",
+  "label": "Backend",
+  "contact": {
+    "fullName": "Alex Rivera",
+    "email": "alex.rivera@example.com",
+    "phone": "+351 555 0100",
+    "linkedinUrl": "https://www.linkedin.com/in/alex-rivera-example"
+  },
+  "headline": "Backend Developer",
+  "city": "Lisbon",
+  "summary": "Backend developer with 6 years of experience building APIs and data pipelines in TypeScript and Python. Cut report generation time by 40% at Northwind Logistics.",
+  "experience": [
+    {
+      "id": "exp-northwind",
+      "employer": "Northwind Logistics",
+      "title": "Senior Backend Developer",
+      "start": "2021-03",
+      "end": "Present",
+      "bullets": [
+        {
+          "id": "b-northwind-1",
+          "text": "Built REST APIs in Node.js and TypeScript that serve 2 million requests per day."
+        },
+        {
+          "id": "b-northwind-2",
+          "text": "Cut report generation time by 40% by redesigning MySQL queries and indexes."
+        },
+        {
+          "id": "b-northwind-3",
+          "text": "Mentored 3 junior developers and ran weekly code reviews."
+        }
+      ]
+    },
+    {
+      "id": "exp-brightside",
+      "employer": "Brightside Software",
+      "title": "Backend Developer",
+      "start": "2018-06",
+      "end": "2021-02",
+      "bullets": [
+        {
+          "id": "b-brightside-1",
+          "text": "Developed Python services for invoicing used by 300 customers."
+        },
+        {
+          "id": "b-brightside-2",
+          "text": "Wrote integration tests and set up Docker based CI pipelines."
+        }
+      ]
+    }
+  ],
+  "skills": ["TypeScript", "Node.js", "Python", "MySQL", "Docker", "REST APIs"],
+  "education": [
+    {
+      "id": "edu-porto",
+      "school": "University of Porto",
+      "degree": "BSc Computer Science",
+      "start": "2014",
+      "end": "2018"
+    }
+  ]
+}

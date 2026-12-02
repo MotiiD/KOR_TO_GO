@@ -1,0 +1,149 @@
+import { z } from "zod";
+import { DEFAULT_SCORER_MODEL, DEFAULT_TAILOR_MODEL, SAME_MODELS_MESSAGE } from "./config";
+
+const required = z.string().trim().min(1, "Required");
+
+export const ContactSchema = z.object({
+  fullName: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  linkedinUrl: z.string(),
+});
+
+export const BulletSchema = z.object({ id: required, text: required });
+
+export const ExperienceSchema = z.object({
+  id: required,
+  employer: required,
+  title: required,
+  start: required,
+  end: z.string(),
+  bullets: z.array(BulletSchema).min(1, "Add at least one bullet"),
+});
+
+export const EducationSchema = z.object({
+  id: required,
+  school: required,
+  degree: required,
+  start: z.string(),
+  end: z.string(),
+});
+
+export const ResumeSchema = z.object({
+  id: required,
+  label: required,
+  contact: ContactSchema,
+  headline: required,
+  city: z.string(),
+  summary: z.string(),
+  experience: z.array(ExperienceSchema),
+  skills: z.array(required),
+  education: z.array(EducationSchema),
+});
+export type Resume = z.infer<typeof ResumeSchema>;
+export type Experience = z.infer<typeof ExperienceSchema>;
+export type Education = z.infer<typeof EducationSchema>;
+
+export const ProfileSchema = z.object({
+  fullName: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  linkedinUrl: z.string(),
+  city: z.string(),
+  willingCities: z.array(z.string()),
+  openToRelocation: z.boolean(),
+});
+export type Profile = z.infer<typeof ProfileSchema>;
+
+export const SettingsSchema = z
+  .object({
+    apiKey: z.string(),
+    tailorModel: required,
+    scorerModel: required,
+  })
+  .refine((s) => s.tailorModel !== s.scorerModel, {
+    error: SAME_MODELS_MESSAGE,
+    path: ["scorerModel"],
+  });
+export type Settings = z.infer<typeof SettingsSchema>;
+
+export const SiteSchema = z.enum(["linkedin", "greenhouse", "lever", "pasted"]);
+
+export const JobPostingSchema = z.object({
+  url: required,
+  site: SiteSchema,
+  title: required,
+  company: required,
+  location: z.string(),
+  description: required,
+});
+export type JobPosting = z.infer<typeof JobPostingSchema>;
+
+export const FlagSchema = z.object({
+  id: required,
+  skill: required,
+  closeTo: required,
+  status: z.enum(["pending", "approved", "removed"]),
+});
+export type Flag = z.infer<typeof FlagSchema>;
+
+export const OutcomeSchema = z.enum(["target-reached", "best-of-rounds", "cost-limit", "failed"]);
+export type Outcome = z.infer<typeof OutcomeSchema>;
+
+export const RoundSchema = z.object({
+  round: z.number().int(),
+  score: z.number(),
+  costUsd: z.number(),
+});
+export type Round = z.infer<typeof RoundSchema>;
+
+export const RunSchema = z.object({
+  id: required,
+  jobUrl: required,
+  jobTitle: z.string(),
+  resumeId: required,
+  startedAt: z.string(),
+  status: z.enum(["tailoring", "scoring", ...OutcomeSchema.options]),
+  round: z.number().int(),
+  costUsd: z.number(),
+  rounds: z.array(RoundSchema),
+  error: z.string().nullable(),
+});
+export type Run = z.infer<typeof RunSchema>;
+
+export const HistoryStatusSchema = z.enum(["tailored", "applied", "rejected"]);
+export type HistoryStatus = z.infer<typeof HistoryStatusSchema>;
+
+export const HistoryRecordSchema = z.object({
+  url: required,
+  job: JobPostingSchema,
+  date: z.string(),
+  baseResume: ResumeSchema,
+  finalResume: ResumeSchema,
+  score: z.number(),
+  gaps: z.array(z.string()),
+  costUsd: z.number(),
+  rounds: z.array(RoundSchema),
+  outcome: OutcomeSchema,
+  error: z.string().nullable(),
+  flags: z.array(FlagSchema),
+  reverts: z.array(z.string()),
+  status: HistoryStatusSchema,
+});
+export type HistoryRecord = z.infer<typeof HistoryRecordSchema>;
+
+export const emptyProfile: Profile = {
+  fullName: "",
+  email: "",
+  phone: "",
+  linkedinUrl: "",
+  city: "",
+  willingCities: [],
+  openToRelocation: false,
+};
+
+export const defaultSettings: Settings = {
+  apiKey: "",
+  tailorModel: DEFAULT_TAILOR_MODEL,
+  scorerModel: DEFAULT_SCORER_MODEL,
+};

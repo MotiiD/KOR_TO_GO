@@ -1,0 +1,172 @@
+import { browser } from "wxt/browser";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SAME_MODELS_MESSAGE } from "../../src/config";
+import type { HistoryRecord, Run } from "../../src/model";
+import {
+  deleteResume,
+  findHistoryByUrl,
+  getHistory,
+  getProfile,
+  getResumes,
+  getRun,
+  getSettings,
+  saveHistoryRecord,
+  saveProfile,
+  saveResume,
+  saveRun,
+  saveSettings,
+  setHistoryStatus,
+  updateFlags,
+  watchRun,
+} from "../../src/storage";
+import { makeJob, makeProfile, makeResume, makeSettings } from "../helpers/factories";
+
+function makeRecord(url: string): HistoryRecord {
+  const resume = makeResume();
+  return {
+    url,
+    job: makeJob({ url }),
+    date: "2026-12-02T10:00:00Z",
+    baseResume: resume,
+    finalResume: resume,
+    score: 82,
+    gaps: [],
+    costUsd: 0.02,
+    rounds: [{ round: 1, score: 82, costUsd: 0.02 }],
+    outcome: "target-reached",
+    error: null,
+    flags: [{ id: "f1", skill: "PostgreSQL", closeTo: "MySQL", status: "pending" }],
+    reverts: [],
+    status: "tailored",
+  };
+}
+
+function makeRun(): Run {
+  return {
+    id: "run-1",
+    jobUrl: "https://example.com/job",
+    jobTitle: "Backend Developer",
+    resumeId: "resume-backend",
+    startedAt: "2026-12-02T10:00:00Z",
+    status: "tailoring",
+    round: 1,
+    costUsd: 0,
+    rounds: [],
+    error: null,
+  };
+}
+
+describe("storage", () => {
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    await browser.storage.local.clear();
+  });
+
+  it("returns defaults for missing keys", async () => {
+    expect(await getResumes()).toEqual([]);
+    expect((await getProfile()).willingCities).toEqual([]);
+    expect((await getSettings()).apiKey).toBe("");
+    expect(await getHistory()).toEqual([]);
+    expect(await getRun()).toBeNull();
+  });
+
+  it("round-trips each record", async () => {
+    const resume = makeResume();
+    await saveResume(resume);
+    expect(await getResumes()).toEqual([resume]);
+
+    const profile = makeProfile();
+    await saveProfile(profile);
+    expect(await getProfile()).toEqual(profile);
+
+    const settings = makeSettings();
+    await saveSettings(settings);
+    expect(await getSettings()).toEqual(settings);
+
+    const record = makeRecord("https://example.com/a");
+    await saveHistoryRecord(record);
+    expect(await getHistory()).toEqual([record]);
+
+    const run = makeRun();
+    await saveRun(run);
+    expect(await getRun()).toEqual(run);
+    await saveRun(null);
+    expect(await getRun()).toBeNull();
+  });
+
+  it("replaces a resume by id and keeps the others when deleting", async () => {
+    const first = makeResume({ id: "r1", label: "One" });
+    const second = makeResume({ id: "r2", label: "Two" });
+    await saveResume(first);
+    await saveResume(second);
+    await saveResume({ ...first, label: "One edited" });
+    expect((await getResumes()).map((r) => r.label)).toEqual(["One edited", "Two"]);
+
+    await deleteResume("r1");
+    expect((await getResumes()).map((r) => r.id)).toEqual(["r2"]);
+  });
+
+  it("keeps the order of willing cities", async () => {
+    await saveProfile(makeProfile({ willingCities: ["Tel Aviv", "Berlin", "Lisbon"] }));
+    expect((await getProfile()).willingCities).toEqual(["Tel Aviv", "Berlin", "Lisbon"]);
+  });
+
+  it("throws a clear error for a malformed stored value", async () => {
+    await browser.storage.local.set({ resumes: [{ id: "broken" }] });
+    await expect(getResumes()).rejects.toThrow(/Stored "resumes" is malformed/);
+  });
+
+  it("refuses to save the same model for both", async () => {
+    await expect(
+      saveSettings(makeSettings({ tailorModel: "a/b", scorerModel: "a/b" })),
+    ).rejects.toThrow(SAME_MODELS_MESSAGE);
+    expect((await getSettings()).apiKey).toBe("");
+  });
+
+  it("rejects instead of throwing when a save gets an invalid value", async () => {
+    await expect(saveRun({ ...makeRun(), round: 1.5 })).rejects.toThrow();
+  });
+
+  it("never writes to storage.sync", async () => {
+    await saveSettings(makeSettings());
+    expect(await browser.storage.sync.get()).toEqual({});
+  });
+
+  it("finds history by url, puts newest first and replaces by url", async () => {
+    await saveHistoryRecord(makeRecord("https://example.com/a"));
+    await saveHistoryRecord(makeRecord("https://example.com/b"));
+    expect((await getHistory()).map((r) => r.url)).toEqual([
+      "https://example.com/b",
+      "https://example.com/a",
+    ]);
+    expect(await findHistoryByUrl("https://example.com/a")).toBeDefined();
+    expect(await findHistoryByUrl("https://example.com/none")).toBeUndefined();
+
+    await saveHistoryRecord({ ...makeRecord("https://example.com/a"), score: 90 });
+    const history = await getHistory();
+    expect(history.map((r) => r.url)).toEqual(["https://example.com/a", "https://example.com/b"]);
+    expect(history[0]?.score).toBe(90);
+  });
+
+  it("sets the history status and the flags", async () => {
+    await saveHistoryRecord(makeRecord("https://example.com/a"));
+    await setHistoryStatus("https://example.com/a", "applied");
+    await updateFlags("https://example.com/a", [
+      { id: "f1", skill: "PostgreSQL", closeTo: "MySQL", status: "approved" },
+    ]);
+    const record = await findHistoryByUrl("https://example.com/a");
+    expect(record?.status).toBe("applied");
+    expect(record?.flags[0]?.status).toBe("approved");
+  });
+
+  it("fires watchRun on change and stops after unsubscribing", async () => {
+    const seen = vi.fn();
+    const stop = watchRun(seen);
+    await saveRun(makeRun());
+    expect(seen).toHaveBeenCalledWith(makeRun());
+    stop();
+    await saveRun(null);
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+});

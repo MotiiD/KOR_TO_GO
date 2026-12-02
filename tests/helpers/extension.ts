@@ -1,0 +1,52 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test as base, type BrowserContext, type Page } from "@playwright/test";
+import type { LlmStub } from "./llmStub";
+
+const EXTENSION_PATH = path.resolve(".output", "chrome-mv3");
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+interface Fixtures {
+  context: BrowserContext;
+  extensionId: string;
+  openPanel: (tabId?: number) => Promise<Page>;
+}
+
+export const test = base.extend<Fixtures>({
+  context: async ({ playwright }, use) => {
+    const userDataDir = mkdtempSync(path.join(tmpdir(), "resume-tailor-"));
+    const context = await playwright.chromium.launchPersistentContext(userDataDir, {
+      channel: "chromium",
+      args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
+    });
+    await use(context);
+    await context.close();
+    rmSync(userDataDir, { recursive: true, force: true });
+  },
+  extensionId: async ({ context }, use) => {
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+    await use(new URL(worker.url()).host);
+  },
+  openPanel: async ({ context, extensionId }, use) => {
+    await use(async (tabId) => {
+      const page = await context.newPage();
+      const query = tabId === undefined ? "" : `?tabId=${tabId}`;
+      await page.goto(`chrome-extension://${extensionId}/sidepanel.html${query}`);
+      return page;
+    });
+  },
+});
+
+export { expect } from "@playwright/test";
+
+export async function routeLlm(context: BrowserContext, stub: LlmStub): Promise<void> {
+  await context.route(OPENROUTER_URL, async (route) => {
+    const result = stub.respond(route.request().postDataJSON());
+    await route.fulfill({
+      status: result.status,
+      contentType: "application/json",
+      body: JSON.stringify(result.body),
+    });
+  });
+}

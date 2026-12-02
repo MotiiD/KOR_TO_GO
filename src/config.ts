@@ -1,0 +1,23 @@
+export const TARGET_SCORE = 80;
+export const MAX_ROUNDS = 5;
+export const COST_CAP_USD = 0.1;
+export const RETRIES = 2;
+export const CALL_TIMEOUT_MS = 60_000;
+export const KEEPALIVE_INTERVAL_MS = 20_000;
+export const MIN_DESCRIPTION_CHARS = 200;
+export const MAX_SUGGESTIONS = 8;
+
+export const CLOSE_SCORE = 60;
+
+export const DEFAULT_TAILOR_MODEL = "openai/gpt-4.1-mini";
+export const DEFAULT_SCORER_MODEL = "google/gemini-2.5-flash";
+
+export const TAILOR_TEMPERATURE = 0.4;
+export const SCORER_TEMPERATURE = 0;
+export const TAILOR_MAX_TOKENS = 4000;
+export const SCORER_MAX_TOKENS = 1000;
+
+// A4 in points, the same size as pdf-lib's PageSizes.A4. Switch to [612, 792] for US Letter.
+export const PDF_PAGE_SIZE: [number, number] = [595.28, 841.89];
+
+export const SAME_MODELS_MESSAGE = "The tailor and the scorer must be different models";
