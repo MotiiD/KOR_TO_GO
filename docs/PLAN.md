@@ -448,7 +448,7 @@ Success criteria:
 - [ ] `pick.test.ts`: with a backend and a frontend resume, a backend job picks backend and the reason names matching skills; ties go to the first; one resume is always picked with a reason.
 - [ ] `messages.test.ts`: valid messages parse, unknown types fail.
 - [ ] `read-job.spec.ts` passes (section 2).
-- [ ] Browser check: on one real public job page on each of Greenhouse, Lever and LinkedIn, the panel shows the right title, company and location. Any selector that needed changing is fixed in the adapter and its fixture.
+- [ ] Browser check: on one real public job page on each of Greenhouse, Lever and LinkedIn, the panel shows the right title, company and location. Any selector that needed changing is fixed in the adapter and its fixture. Checked offline: the Greenhouse and Lever adapters read a real public page saved from the web (title, company, location and description correct). LinkedIn could not be checked: the public page is behind an anti-bot wall and the signed-in selectors need Matvey's account. Still for Matvey.
 - [ ] `npm run check` passes
 
 ## 7. Phase 4: The engine (OpenRouter client, tailor, scorer, guard, loop)

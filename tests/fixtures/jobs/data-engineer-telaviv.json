@@ -1,0 +1,8 @@
+{
+  "url": "https://www.linkedin.com/jobs/view/3900000001/",
+  "site": "linkedin",
+  "title": "Data Engineer",
+  "company": "Tessera Health",
+  "location": "Tel Aviv, Israel",
+  "description": "Tessera Health connects hospital data to research teams and is hiring a Data Engineer.\n\nWhat you will do\n- Build Python and SQL pipelines that load clinical data\n- Model warehouse tables that analysts trust\n- Monitor data quality and document every dataset\n- Work with researchers to understand what they need\n\nRequirements\n- 2+ years of data engineering experience\n- Strong SQL and Python\n- Experience with Airflow or a similar scheduler\n- A careful approach to sensitive data\n\nThe role is hybrid, three days a week in our Tel Aviv office."
+}

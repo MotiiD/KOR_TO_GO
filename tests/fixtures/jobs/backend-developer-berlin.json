@@ -1,0 +1,8 @@
+{
+  "url": "https://job-boards.greenhouse.io/fjordanalytics/jobs/4100000001",
+  "site": "greenhouse",
+  "title": "Backend Developer",
+  "company": "Fjord Analytics",
+  "location": "Berlin, Germany",
+  "description": "Fjord Analytics builds forecasting tools for energy traders. Our API team is growing and we are looking for a Backend Developer.\n\nWhat you will do\n- Build and run REST APIs in TypeScript and Node.js\n- Own PostgreSQL schemas, write migrations and keep queries fast\n- Ship with Docker in CI and review code every week\n- Work with data scientists to turn models into reliable services\n\nWhat we are looking for\n- 3+ years of experience in backend development\n- Strong knowledge of relational databases\n- Experience with automated testing and continuous integration\n- Clear written communication in English\n\nNice to have\n- Experience with message queues\n- Familiarity with cloud platforms"
+}

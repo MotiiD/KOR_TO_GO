@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test as base, type BrowserContext, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import type { LlmStub } from "./llmStub";
 
 const EXTENSION_PATH = path.resolve(".output", "chrome-mv3");
@@ -39,6 +40,26 @@ export const test = base.extend<Fixtures>({
 });
 
 export { expect } from "@playwright/test";
+
+// Serves a saved job page at the real url, so the content script runs on it as it would live.
+export async function openJobTab(
+  context: BrowserContext,
+  url: string,
+  fixture: string,
+): Promise<{ page: Page; tabId: number }> {
+  const html = readFileSync(path.resolve("tests", "fixtures", "pages", fixture), "utf8");
+  await context.route(url, (route) => route.fulfill({ contentType: "text/html", body: html }));
+  const page = await context.newPage();
+  await page.goto(url);
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  const { origin, pathname } = new URL(url);
+  const tabId = await worker.evaluate(
+    async (pattern) => (await chrome.tabs.query({ url: pattern }))[0]?.id,
+    `${origin}${pathname}*`,
+  );
+  if (tabId === undefined) throw new Error(`No tab for ${url}`);
+  return { page, tabId };
+}
 
 export async function seedStorage(page: Page, data: Record<string, unknown>): Promise<void> {
   await page.evaluate((items) => chrome.storage.local.set(items), data);

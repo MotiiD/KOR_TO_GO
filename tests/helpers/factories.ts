@@ -1,5 +1,5 @@
 import { JobPostingSchema, ProfileSchema, ResumeSchema, SettingsSchema } from "../../src/model";
-import type { JobPosting, Profile, Resume, Settings } from "../../src/model";
+import type { HistoryRecord, JobPosting, Profile, Resume, Settings } from "../../src/model";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -9,6 +9,25 @@ const alexRivera: unknown = JSON.parse(
 
 export function makeResume(overrides: Partial<Resume> = {}): Resume {
   return { ...ResumeSchema.parse(alexRivera), ...overrides };
+}
+
+export function makeFrontendResume(): Resume {
+  return makeResume({
+    id: "resume-frontend",
+    label: "Frontend",
+    headline: "Frontend Engineer",
+    skills: ["React", "CSS", "HTML", "TypeScript"],
+    experience: [
+      {
+        id: "e1",
+        employer: "Paperlane",
+        title: "Frontend Engineer",
+        start: "2020",
+        end: "Present",
+        bullets: [{ id: "b1", text: "Built accessible React interfaces and a design system." }],
+      },
+    ],
+  });
 }
 
 export function makeProfile(overrides: Partial<Profile> = {}): Profile {
@@ -33,6 +52,28 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
       tailorModel: "tailor/model",
       scorerModel: "scorer/model",
     }),
+    ...overrides,
+  };
+}
+
+export function makeHistoryRecord(overrides: Partial<HistoryRecord> = {}): HistoryRecord {
+  const resume = makeResume();
+  const job = makeJob();
+  return {
+    url: job.url,
+    job,
+    date: "2026-12-02T10:00:00Z",
+    baseResume: resume,
+    finalResume: resume,
+    score: 82,
+    gaps: [],
+    costUsd: 0.02,
+    rounds: [{ round: 1, score: 82, costUsd: 0.02 }],
+    outcome: "target-reached",
+    error: null,
+    flags: [],
+    reverts: [],
+    status: "tailored",
     ...overrides,
   };
 }

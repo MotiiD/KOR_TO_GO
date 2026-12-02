@@ -20,26 +20,20 @@ import {
   updateFlags,
   watchRun,
 } from "../../src/storage";
-import { makeJob, makeProfile, makeResume, makeSettings } from "../helpers/factories";
+import {
+  makeHistoryRecord,
+  makeJob,
+  makeProfile,
+  makeResume,
+  makeSettings,
+} from "../helpers/factories";
 
 function makeRecord(url: string): HistoryRecord {
-  const resume = makeResume();
-  return {
+  return makeHistoryRecord({
     url,
     job: makeJob({ url }),
-    date: "2026-12-02T10:00:00Z",
-    baseResume: resume,
-    finalResume: resume,
-    score: 82,
-    gaps: [],
-    costUsd: 0.02,
-    rounds: [{ round: 1, score: 82, costUsd: 0.02 }],
-    outcome: "target-reached",
-    error: null,
     flags: [{ id: "f1", skill: "PostgreSQL", closeTo: "MySQL", status: "pending" }],
-    reverts: [],
-    status: "tailored",
-  };
+  });
 }
 
 function makeRun(): Run {
