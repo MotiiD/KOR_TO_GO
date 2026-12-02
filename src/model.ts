@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { DEFAULT_SCORER_MODEL, DEFAULT_TAILOR_MODEL, SAME_MODELS_MESSAGE } from "./config";
+import {
+  DEFAULT_SCORER_MODEL,
+  DEFAULT_TAILOR_MODEL,
+  MAX_SUGGESTIONS,
+  SAME_MODELS_MESSAGE,
+} from "./config";
 
 const required = z.string().trim().min(1, "Required");
 
@@ -131,6 +136,52 @@ export const HistoryRecordSchema = z.object({
   status: HistoryStatusSchema,
 });
 export type HistoryRecord = z.infer<typeof HistoryRecordSchema>;
+
+export const TailorReplySchema = z.object({
+  headline: z.string(),
+  summary: z.string(),
+  city: z.string(),
+  experience: z.array(
+    z.object({
+      id: z.string().describe("The id of the experience entry, copied from the resume"),
+      employer: z.string(),
+      title: z.string(),
+      start: z.string(),
+      end: z.string(),
+      bullets: z.array(
+        z.object({
+          sourceId: z.string().describe("The id of the resume bullet this one rewrites"),
+          text: z.string(),
+        }),
+      ),
+    }),
+  ),
+  skills: z.array(
+    z.object({
+      name: z.string(),
+      closeTo: z
+        .string()
+        .nullable()
+        .describe("For a skill you add: the candidate's existing skill it sits next to, else null"),
+    }),
+  ),
+  education: z.array(
+    z.object({
+      id: z.string(),
+      school: z.string(),
+      degree: z.string(),
+      start: z.string(),
+      end: z.string(),
+    }),
+  ),
+});
+export type TailorReply = z.infer<typeof TailorReplySchema>;
+
+export const ScoreReplySchema = z.object({
+  score: z.number().int().min(0).max(100),
+  suggestions: z.array(z.string()).max(MAX_SUGGESTIONS),
+});
+export type ScoreReply = z.infer<typeof ScoreReplySchema>;
 
 export const emptyProfile: Profile = {
   fullName: "",

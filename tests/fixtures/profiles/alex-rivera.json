@@ -1,0 +1,9 @@
+{
+  "fullName": "Alex Rivera",
+  "email": "alex.rivera@example.com",
+  "phone": "+351 555 0100",
+  "linkedinUrl": "https://www.linkedin.com/in/alex-rivera-example",
+  "city": "Lisbon",
+  "willingCities": ["Berlin", "Lisbon"],
+  "openToRelocation": true
+}

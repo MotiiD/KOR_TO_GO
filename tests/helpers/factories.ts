@@ -1,11 +1,21 @@
 import { JobPostingSchema, ProfileSchema, ResumeSchema, SettingsSchema } from "../../src/model";
-import type { HistoryRecord, JobPosting, Profile, Resume, Settings } from "../../src/model";
+import type {
+  HistoryRecord,
+  JobPosting,
+  Profile,
+  Resume,
+  ScoreReply,
+  Settings,
+  TailorReply,
+} from "../../src/model";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const alexRivera: unknown = JSON.parse(
-  readFileSync(path.resolve("tests", "fixtures", "resumes", "alex-rivera.json"), "utf8"),
-);
+function readFixture(folder: string, file: string): unknown {
+  return JSON.parse(readFileSync(path.resolve("tests", "fixtures", folder, file), "utf8"));
+}
+
+const alexRivera = readFixture("resumes", "alex-rivera.json");
 
 export function makeResume(overrides: Partial<Resume> = {}): Resume {
   return { ...ResumeSchema.parse(alexRivera), ...overrides };
@@ -30,17 +40,36 @@ export function makeFrontendResume(): Resume {
   });
 }
 
+// A tailor reply that returns the base resume as it is. Tests change the part they care about.
+export function makeTailorReply(
+  base: Resume = makeResume(),
+  overrides: Partial<TailorReply> = {},
+): TailorReply {
+  return {
+    headline: base.headline,
+    summary: base.summary,
+    city: base.city,
+    experience: base.experience.map((e) => ({
+      id: e.id,
+      employer: e.employer,
+      title: e.title,
+      start: e.start,
+      end: e.end,
+      bullets: e.bullets.map((b) => ({ sourceId: b.id, text: b.text })),
+    })),
+    skills: base.skills.map((name) => ({ name, closeTo: null })),
+    education: base.education.map((e) => ({ ...e })),
+    ...overrides,
+  };
+}
+
+export function makeScoreReply(score: number, suggestions: string[] = []): ScoreReply {
+  return { score, suggestions };
+}
+
 export function makeProfile(overrides: Partial<Profile> = {}): Profile {
   return {
-    ...ProfileSchema.parse({
-      fullName: "Alex Rivera",
-      email: "alex.rivera@example.com",
-      phone: "+351 555 0100",
-      linkedinUrl: "https://www.linkedin.com/in/alex-rivera-example",
-      city: "Lisbon",
-      willingCities: ["Berlin", "Lisbon"],
-      openToRelocation: true,
-    }),
+    ...ProfileSchema.parse(readFixture("profiles", "alex-rivera.json")),
     ...overrides,
   };
 }

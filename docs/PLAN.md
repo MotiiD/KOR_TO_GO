@@ -466,7 +466,7 @@ Success criteria:
 - [ ] `loop.test.ts`: stops at the first round ≥ 80 (round 2 of a 72, 85, 90 script makes 4 calls); 5 rounds of 70 give "best-of-rounds" with 10 calls; costs of 0.03 per call stop at "cost-limit" with a total ≤ 0.10; a forecast that would cross the cap stops before the call; failure in round 3 returns "failed" with round 2's best and its cost included; failure in round 1 returns "failed" and no best; `onProgress` sees tailoring, scoring and scored for each round in order.
 - [ ] `changes.test.ts`: each change kind is detected; an unchanged resume gives no changes.
 - [ ] `resumeText.test.ts`: every section appears in order; the location line includes "Open to relocation" when set.
-- [ ] `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` with a real key in `.env` prints each round as `Round 1 of 5: 71/100  $0.004`, then the outcome and the total cost, which is at most `$0.100`. Run at most 3 times this phase.
+- [ ] `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` with a real key in `.env` prints each round as `Round 1 of 5: 71/100  $0.004`, then the outcome and the total cost, which is at most `$0.100`. Run at most 3 times this phase. Not run: there is no OpenRouter key on this machine. The script builds and runs; Matvey runs it with his key.
 - [ ] `npm run live` without `.env` fails with "OPENROUTER_API_KEY is missing in .env", not a stack trace.
 - [ ] `npm run check` passes
 

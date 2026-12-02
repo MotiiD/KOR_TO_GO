@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export interface StubStep {
   content?: unknown;
   costUsd?: number;
@@ -26,6 +28,19 @@ export function chatCompletion(content: string, costUsd: number): unknown {
     id: "gen-stub",
     choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
     usage: { prompt_tokens: 100, completion_tokens: 100, total_tokens: 200, cost: costUsd },
+  };
+}
+
+const RequestSchema = z.object({
+  messages: z.array(z.object({ role: z.string(), content: z.string() })),
+});
+
+// The text the model was sent, so tests can check what went into a prompt.
+export function messagesOf(call: StubCall | undefined): { system: string; user: string } {
+  const { messages } = RequestSchema.parse(call?.body);
+  return {
+    system: messages.find((m) => m.role === "system")?.content ?? "",
+    user: messages.find((m) => m.role === "user")?.content ?? "",
   };
 }
 
