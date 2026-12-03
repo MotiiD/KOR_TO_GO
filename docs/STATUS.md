@@ -25,7 +25,13 @@ On a network that inspects TLS, set `$env:NODE_OPTIONS="--use-system-ca"` before
 - **Running from the panel:** `src/runner.ts` in the background worker (keep-alive, recovery of an interrupted run), live progress, the result view with side-by-side highlights, flags to approve or remove, gaps, reverts and cost.
 - **Resume file and history:** DOCX (default, `src/docx.ts`) or PDF (`src/pdf.ts`: A4, Helvetica, selectable text), chosen in Settings and switchable beside the Download button, named like `Matvey_D_Backend_Developer.docx` (`src/fileName.ts`). Download only when no flag is pending (`src/approval.ts`). A History tab with status, and Tailor again replacing the record.
 
+## Resume design
+
+The files use one minimal template, modeled on a one-page resume Matvey supplied: A4, narrow margins, small type, a centered name, headline and contact line, centered CAPS section headings with a thin rule, bullets, and entry lines with a bold title ("Title - Employer | dates"). Sections run Summary, Skills, Experience, Education. DOCX uses Calibri and PDF uses Helvetica. The layout is the same for every resume and is not stored per resume.
+
 ## Known limits
+
+- The resume model has no Projects, Certifications or Languages sections and no skill categories. They have to be entered as experience entries, education entries and plain skills, so a resume like the sample loses its grouped skills and separate sections.
 
 - LinkedIn's signed-in selectors are unverified against a real account, and LinkedIn changes the URL before it redraws the job pane, so after switching jobs the panel may need "Read again".
 - Numbers written as words ("doubled", "five") are not caught by the guard (plan decision 9).

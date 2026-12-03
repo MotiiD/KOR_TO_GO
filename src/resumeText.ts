@@ -2,11 +2,19 @@ import type { Resume } from "./model";
 
 export interface ResumeLine {
   kind: "name" | "headline" | "contact" | "heading" | "subheading" | "text" | "bullet";
+  // The bold part at the start of a line, such as a job title; `text` is the rest.
+  lead?: string;
   text: string;
 }
 
 function dates(start: string, end: string): string {
-  return end ? `${start} - ${end}` : start;
+  return start && end ? `${start}-${end}` : start || end;
+}
+
+// "Senior Developer" + " - Acme | 2021-Present": the title in bold, then the employer and the dates.
+function entryLine(lead: string, org: string, start: string, end: string): ResumeLine {
+  const when = dates(start, end);
+  return { kind: "subheading", lead, text: ` - ${org}${when ? ` | ${when}` : ""}` };
 }
 
 // One layout for everything: the scorer reads these lines as text, and the PDF and the DOCX draw the same lines.
@@ -23,34 +31,32 @@ export function resumeToLines(resume: Resume): ResumeLine[] {
     },
   ];
   if (resume.summary) {
-    lines.push({ kind: "heading", text: "Summary" }, { kind: "text", text: resume.summary });
-  }
-  if (resume.experience.length > 0) lines.push({ kind: "heading", text: "Experience" });
-  for (const entry of resume.experience) {
-    lines.push({
-      kind: "subheading",
-      text: `${entry.title}, ${entry.employer} (${dates(entry.start, entry.end)})`,
-    });
-    for (const bullet of entry.bullets) lines.push({ kind: "bullet", text: bullet.text });
+    lines.push({ kind: "heading", text: "SUMMARY" }, { kind: "text", text: resume.summary });
   }
   if (resume.skills.length > 0) {
     lines.push(
-      { kind: "heading", text: "Skills" },
+      { kind: "heading", text: "SKILLS" },
       { kind: "text", text: resume.skills.join(", ") },
     );
   }
-  if (resume.education.length > 0) lines.push({ kind: "heading", text: "Education" });
+  if (resume.experience.length > 0) lines.push({ kind: "heading", text: "EXPERIENCE" });
+  for (const entry of resume.experience) {
+    lines.push(entryLine(entry.title, entry.employer, entry.start, entry.end));
+    for (const bullet of entry.bullets) lines.push({ kind: "bullet", text: bullet.text });
+  }
+  if (resume.education.length > 0) lines.push({ kind: "heading", text: "EDUCATION" });
   for (const entry of resume.education) {
-    lines.push({
-      kind: "subheading",
-      text: `${entry.degree}, ${entry.school} (${dates(entry.start, entry.end)})`,
-    });
+    lines.push(entryLine(entry.degree, entry.school, entry.start, entry.end));
   }
   return lines;
 }
 
+export function lineText(line: ResumeLine): string {
+  return `${line.lead ?? ""}${line.text}`;
+}
+
 export function resumeToText(resume: Resume): string {
   return resumeToLines(resume)
-    .map((line) => (line.kind === "bullet" ? `- ${line.text}` : line.text))
+    .map((line) => (line.kind === "bullet" ? `- ${line.text}` : lineText(line)))
     .join("\n");
 }

@@ -40,9 +40,9 @@ describe("buildDocx", () => {
     }
     for (const skill of resume.skills) expect(text).toContain(skill);
     expect(text).toContain("University of Porto");
-    expect(text.indexOf("Summary")).toBeLessThan(text.indexOf("Experience"));
-    expect(text.indexOf("Experience")).toBeLessThan(text.indexOf("Skills"));
-    expect(text.indexOf("Skills")).toBeLessThan(text.indexOf("Education"));
+    expect(text.indexOf("SUMMARY")).toBeLessThan(text.indexOf("SKILLS"));
+    expect(text.indexOf("SKILLS")).toBeLessThan(text.indexOf("EXPERIENCE"));
+    expect(text.indexOf("EXPERIENCE")).toBeLessThan(text.indexOf("EDUCATION"));
   });
 
   it("writes bullets as real list items", async () => {

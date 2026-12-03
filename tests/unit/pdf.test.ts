@@ -12,7 +12,7 @@ async function textOf(bytes: Uint8Array): Promise<string> {
 }
 
 describe("buildPdf", () => {
-  it("makes one A4 page in Helvetica for the fixture resume", async () => {
+  it("makes one A4 page in Helvetica for the fixture resume (bold only for names and headings)", async () => {
     const bytes = await buildPdf(makeResume());
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(1);
@@ -26,7 +26,7 @@ describe("buildPdf", () => {
         fonts.add(String(object.get(PDFName.of("BaseFont"))));
       }
     }
-    expect([...fonts]).toEqual(["/Helvetica"]);
+    expect([...fonts].sort()).toEqual(["/Helvetica", "/Helvetica-Bold"]);
   });
 
   it("starts with the PDF header", async () => {
@@ -34,10 +34,44 @@ describe("buildPdf", () => {
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
   });
 
+  it("keeps a long entry title intact when it wraps", async () => {
+    const [first] = makeResume().experience;
+    if (!first) throw new Error("fixture has no experience");
+    const title =
+      "Senior Staff Principal Backend Platform Engineer for Payments Infrastructure and Reliability "
+        .repeat(2)
+        .trim();
+    const doc = await PDFDocument.load(
+      await buildPdf(makeResume({ experience: [{ ...first, title }] })),
+    );
+    expect(doc.getPageCount()).toBe(1);
+    const text = await textOf(await buildPdf(makeResume({ experience: [{ ...first, title }] })));
+    expect(text).toContain(`${title} - Northwind Logistics | 2021-03-Present`);
+  });
+
+  it("centers the name and the section headings, with the body on the left margin", async () => {
+    const bytes = await buildPdf(makeResume());
+    const page = await (await getDocumentProxy(new Uint8Array(bytes))).getPage(1);
+    const { items } = await page.getTextContent();
+    const find = (text: string) => {
+      const item = items.find((i) => "str" in i && i.str === text);
+      if (!item || !("transform" in item)) throw new Error(`no text item "${text}"`);
+      const left: unknown = item.transform[4];
+      if (typeof left !== "number") throw new Error("no x position");
+      return { left, width: item.width };
+    };
+    const pageWidth = 595.28;
+    for (const text of ["Alex Rivera", "SUMMARY", "EXPERIENCE"]) {
+      const { left, width } = find(text);
+      expect(left + width / 2).toBeCloseTo(pageWidth / 2, 0);
+    }
+    expect(find("Senior Backend Developer").left).toBeCloseTo(38, 0);
+  });
+
   it("adds pages for a long resume", async () => {
     const [first] = makeResume().experience;
     if (!first) throw new Error("fixture has no experience");
-    const bullets = Array.from({ length: 40 }, (_, i) => ({
+    const bullets = Array.from({ length: 120 }, (_, i) => ({
       id: `b${i}`,
       text: `Bullet number ${i} about building reliable services for customers across several markets.`,
     }));
@@ -59,8 +93,9 @@ describe("buildPdf", () => {
     }
     for (const skill of resume.skills) expect(text).toContain(skill);
     expect(text).toContain("University of Porto");
-    expect(text.indexOf("Summary")).toBeLessThan(text.indexOf("Experience"));
-    expect(text.indexOf("Experience")).toBeLessThan(text.indexOf("Skills"));
+    expect(text.indexOf("SUMMARY")).toBeLessThan(text.indexOf("SKILLS"));
+    expect(text.indexOf("SKILLS")).toBeLessThan(text.indexOf("EXPERIENCE"));
+    expect(text.indexOf("EXPERIENCE")).toBeLessThan(text.indexOf("EDUCATION"));
   });
 
   it("turns line breaks and tabs inside a text into single spaces", async () => {
