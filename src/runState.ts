@@ -32,7 +32,7 @@ export function displayState(run: Run | null, record: HistoryRecord | undefined)
   }
   if (record) {
     const pending = pendingCount(record);
-    if (pending === 0) return { label: "PDF ready", tone: "pass" };
+    if (pending === 0) return { label: "File ready", tone: "pass" };
     const label =
       pending === 1 ? "1 skill needs your approval" : `${pending} skills need your approval`;
     return { label, tone: "close" };

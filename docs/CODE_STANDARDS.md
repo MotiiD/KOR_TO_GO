@@ -21,6 +21,6 @@
 ## The tailor → score loop
 
 13. Keep the parts apart: `tailor.ts` calls the tailor, `scorer.ts` calls the scorer, `honesty.ts` checks a tailored resume against its base, `loop.ts` runs the rounds, and `sites/<site>.ts` reads one site. Every site adapter has the same interface.
-14. Code enforces the rules, not prompts. The honesty guard, the city rule, the target, the round cap, the cost cap, the "different models" check and the "no PDF while flags are open" check are all in code and tested. A prompt may mention a rule, but never as the only guard.
+14. Code enforces the rules, not prompts. The honesty guard, the city rule, the target, the round cap, the cost cap, the "different models" check and the "no file while flags are open" check are all in code and tested. A prompt may mention a rule, but never as the only guard.
 15. Prompts state goals, not scripted steps, and live in `src/prompts/` as plain text files.
 16. Every LLM reply is parsed with a Zod schema. A reply that fails the schema counts as a failed call and is retried like one.

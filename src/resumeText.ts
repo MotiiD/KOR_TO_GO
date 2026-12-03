@@ -9,7 +9,7 @@ function dates(start: string, end: string): string {
   return end ? `${start} - ${end}` : start;
 }
 
-// One layout for everything: the scorer reads these lines as text and the PDF draws the same lines.
+// One layout for everything: the scorer reads these lines as text, and the PDF and the DOCX draw the same lines.
 export function resumeToLines(resume: Resume): ResumeLine[] {
   const { contact } = resume;
   const lines: ResumeLine[] = [

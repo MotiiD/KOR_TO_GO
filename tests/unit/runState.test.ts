@@ -57,10 +57,10 @@ describe("displayState", () => {
     });
   });
 
-  it("says PDF ready when no flag is pending", () => {
-    expect(displayState(null, makeHistoryRecord())).toEqual({ label: "PDF ready", tone: "pass" });
+  it("says File ready when no flag is pending", () => {
+    expect(displayState(null, makeHistoryRecord())).toEqual({ label: "File ready", tone: "pass" });
     const done = makeHistoryRecord({ flags: [{ ...pending, status: "approved" }] });
-    expect(displayState(makeRun({ status: "best-of-rounds" }), done)?.label).toBe("PDF ready");
+    expect(displayState(makeRun({ status: "best-of-rounds" }), done)?.label).toBe("File ready");
   });
 
   it("has nothing to show without a run or a record", () => {

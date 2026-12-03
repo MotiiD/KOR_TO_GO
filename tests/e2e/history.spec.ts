@@ -92,7 +92,7 @@ test("a row opens its result in the Job tab, with a way back", async ({ context,
   await panel.getByRole("tab", { name: "History" }).click();
   await panel.getByRole("button", { name: "Frontend Engineer" }).click();
   await expect(panel.getByText("Target reached · 88/100")).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Download PDF" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Download DOCX" })).toBeVisible();
   await panel.getByRole("button", { name: "Back to this page" }).click();
   await expect(panel.getByText("Target reached · 88/100")).toBeVisible();
 });

@@ -1,8 +1,10 @@
 import { z } from "zod";
 import {
+  DEFAULT_OUTPUT_FORMAT,
   DEFAULT_SCORER_MODEL,
   DEFAULT_TAILOR_MODEL,
   MAX_SUGGESTIONS,
+  OUTPUT_FORMATS,
   SAME_MODELS_MESSAGE,
 } from "./config";
 
@@ -60,9 +62,14 @@ export const ProfileSchema = z.object({
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 
+export const OutputFormatSchema = z.enum(OUTPUT_FORMATS);
+export type OutputFormat = z.infer<typeof OutputFormatSchema>;
+
 export const SettingsSchema = z
   .object({
     apiKey: z.string().trim(),
+    // Settings saved before this option existed have no format, so it falls back to the default.
+    outputFormat: OutputFormatSchema.default(DEFAULT_OUTPUT_FORMAT),
     tailorModel: required,
     scorerModel: required,
   })
@@ -199,6 +206,7 @@ export const emptyProfile: Profile = {
 
 export const defaultSettings: Settings = {
   apiKey: "",
+  outputFormat: DEFAULT_OUTPUT_FORMAT,
   tailorModel: DEFAULT_TAILOR_MODEL,
   scorerModel: DEFAULT_SCORER_MODEL,
 };

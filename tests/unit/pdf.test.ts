@@ -2,7 +2,7 @@
 import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import { extractText, getDocumentProxy } from "unpdf";
 import { describe, expect, it } from "vitest";
-import { buildPdf, pdfFileName } from "../../src/pdf";
+import { buildPdf } from "../../src/pdf";
 import { makeResume } from "../helpers/factories";
 
 async function textOf(bytes: Uint8Array): Promise<string> {
@@ -10,34 +10,6 @@ async function textOf(bytes: Uint8Array): Promise<string> {
   const { text } = await extractText(pdf, { mergePages: true });
   return text.replace(/\s+/g, " ");
 }
-
-describe("pdfFileName", () => {
-  it("uses the first name, the last initial and the job title", () => {
-    expect(pdfFileName("Matvey Dubrovsky", "Backend Developer")).toBe(
-      "Matvey_D_Backend_Developer.pdf",
-    );
-  });
-
-  it("turns punctuation and extra spaces into single underscores", () => {
-    expect(pdfFileName("  Matvey   Dubrovsky ", "Sr. Backend Developer (Remote) / EMEA!")).toBe(
-      "Matvey_D_Sr_Backend_Developer_Remote_EMEA.pdf",
-    );
-    expect(pdfFileName("Mary Jane Watson", "Dev")).toBe("Mary_W_Dev.pdf");
-  });
-
-  it("handles a one-word name and an empty name or title", () => {
-    expect(pdfFileName("Matvey", "Backend Developer")).toBe("Matvey_Backend_Developer.pdf");
-    expect(pdfFileName("", "Backend Developer")).toBe("Resume_Backend_Developer.pdf");
-    expect(pdfFileName("Matvey Dubrovsky", "")).toBe("Matvey_D.pdf");
-  });
-
-  it("keeps letters outside Latin-1 and drops symbols", () => {
-    expect(pdfFileName("Алекс Иванов", "Разработчик 2")).toBe("Алекс_И_Разработчик_2.pdf");
-    expect(pdfFileName("José Núñez", "Développeur → Backend")).toBe(
-      "José_N_Développeur_Backend.pdf",
-    );
-  });
-});
 
 describe("buildPdf", () => {
   it("makes one A4 page in Helvetica for the fixture resume", async () => {

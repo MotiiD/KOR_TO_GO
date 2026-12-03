@@ -3,7 +3,7 @@ import {
   appliedResume,
   pendingCount,
   removedCount,
-  resumeForPdf,
+  resumeForDownload,
   setFlag,
 } from "../../src/approval";
 import type { Flag } from "../../src/model";
@@ -35,19 +35,19 @@ describe("approval", () => {
     expect(removedCount(after)).toBe(1);
   });
 
-  it("gives no resume for the PDF while one flag is pending", () => {
-    expect(resumeForPdf(setFlag(record, "f1", "approved"))).toBeNull();
-    expect(resumeForPdf(record)).toBeNull();
+  it("gives no resume for the file while one flag is pending", () => {
+    expect(resumeForDownload(setFlag(record, "f1", "approved"))).toBeNull();
+    expect(resumeForDownload(record)).toBeNull();
   });
 
   it("drops removed skills and keeps approved ones once nothing is pending", () => {
     const done = setFlag(setFlag(record, "f1", "approved"), "f2", "removed");
-    expect(resumeForPdf(done)?.skills).toEqual(["TypeScript", "PostgreSQL", "MySQL"]);
+    expect(resumeForDownload(done)?.skills).toEqual(["TypeScript", "PostgreSQL", "MySQL"]);
   });
 
   it("gives the resume as is when there are no flags", () => {
     const plain = makeHistoryRecord();
-    expect(resumeForPdf(plain)).toEqual(plain.finalResume);
+    expect(resumeForDownload(plain)).toEqual(plain.finalResume);
     expect(appliedResume(record).skills).toEqual(["TypeScript", "PostgreSQL", "Vue", "MySQL"]);
   });
 });

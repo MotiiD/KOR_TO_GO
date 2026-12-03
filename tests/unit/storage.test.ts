@@ -122,6 +122,13 @@ describe("storage", () => {
     await expect(saveRun({ ...makeRun(), round: 1.5 })).rejects.toThrow();
   });
 
+  it("reads settings saved before the file format existed with the docx default", async () => {
+    await browser.storage.local.set({
+      settings: { apiKey: "k", tailorModel: "a/b", scorerModel: "c/d" },
+    });
+    expect((await getSettings()).outputFormat).toBe("docx");
+  });
+
   it("never writes to storage.sync", async () => {
     await saveSettings(makeSettings());
     expect(await browser.storage.sync.get()).toEqual({});

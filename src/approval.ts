@@ -30,7 +30,7 @@ export function appliedResume(record: HistoryRecord): Resume {
   };
 }
 
-// Rule 4 lives here: no resume for the PDF while any added skill is still waiting for approval.
-export function resumeForPdf(record: HistoryRecord): Resume | null {
+// Rule 4 lives here: no file is made while any added skill is still waiting for approval.
+export function resumeForDownload(record: HistoryRecord): Resume | null {
   return pendingCount(record) > 0 ? null : appliedResume(record);
 }

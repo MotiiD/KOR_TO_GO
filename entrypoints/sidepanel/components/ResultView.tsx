@@ -3,16 +3,23 @@ import {
   appliedResume,
   pendingCount,
   removedCount,
-  resumeForPdf,
+  resumeForDownload,
   setFlag,
 } from "../../../src/approval";
 import { listChanges, summarizeChanges } from "../../../src/changes";
 import { formatCost, formatDate } from "../../../src/format";
-import type { Flag, HistoryRecord } from "../../../src/model";
-import { buildPdf, pdfFileName } from "../../../src/pdf";
+import { DEFAULT_OUTPUT_FORMAT } from "../../../src/config";
+import {
+  OutputFormatSchema,
+  type Flag,
+  type HistoryRecord,
+  type OutputFormat,
+} from "../../../src/model";
+import { buildResumeFile } from "../../../src/resumeFile";
 import { displayState, outcomeDisplay } from "../../../src/runState";
-import { updateFlags } from "../../../src/storage";
+import { getSettings, updateFlags, watchSettings } from "../../../src/storage";
 import { downloadFile } from "../download";
+import { useStored } from "../hooks/useStored";
 import { ResumeCompare } from "./ResumeCompare";
 import { StateBadge } from "./StateBadge";
 
@@ -64,20 +71,20 @@ export function ResultView({ record, onTailorAgain }: ResultViewProps) {
   const changes = summarizeChanges(listChanges(record.baseResume, tailored));
   const removed = removedCount(record);
   const pending = pendingCount(record);
-  const pdfResume = resumeForPdf(record);
-  const [pdfError, setPdfError] = useState<string | null>(null);
+  const downloadable = resumeForDownload(record);
+  const { value: settings } = useStored(getSettings, watchSettings);
+  // The Settings value is the default; this choice is for this file only.
+  const [chosen, setChosen] = useState<OutputFormat | null>(null);
+  const format = chosen ?? settings?.outputFormat ?? DEFAULT_OUTPUT_FORMAT;
+  const [fileError, setFileError] = useState<string | null>(null);
 
   const download = async () => {
-    if (!pdfResume) return;
+    if (!downloadable) return;
     try {
-      const bytes = await buildPdf(pdfResume);
-      downloadFile(
-        bytes,
-        pdfFileName(pdfResume.contact.fullName, record.job.title),
-        "application/pdf",
-      );
+      const file = await buildResumeFile(downloadable, record.job.title, format);
+      downloadFile(file.bytes, file.fileName, file.mimeType);
     } catch (e) {
-      setPdfError(e instanceof Error ? e.message : "Couldn't make the PDF");
+      setFileError(e instanceof Error ? e.message : "Couldn't make the file");
     }
   };
 
@@ -105,23 +112,38 @@ export function ResultView({ record, onTailorAgain }: ResultViewProps) {
         {removed > 0 && (
           <p>{`Scored before you removed ${removed} skill${removed === 1 ? "" : "s"}`}</p>
         )}
-        {pdfError && (
+        {fileError && (
           <p className="error" role="alert">
-            {pdfError}
+            {fileError}
           </p>
         )}
         <div className="row">
-          {pdfResume && (
-            <button
-              className="action"
-              onClick={() => {
-                void download();
-              }}
-            >
-              Download PDF
-            </button>
+          {downloadable && (
+            <>
+              <button
+                className="action"
+                onClick={() => {
+                  void download();
+                }}
+              >
+                {`Download ${format.toUpperCase()}`}
+              </button>
+              <select
+                aria-label="File format"
+                value={format}
+                onChange={(e) => {
+                  setChosen(OutputFormatSchema.parse(e.target.value));
+                }}
+              >
+                {OutputFormatSchema.options.map((option) => (
+                  <option key={option} value={option}>
+                    {option.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            </>
           )}
-          <button className={pdfResume ? "plain" : "action"} onClick={onTailorAgain}>
+          <button className={downloadable ? "plain" : "action"} onClick={onTailorAgain}>
             Tailor again
           </button>
         </div>

@@ -23,7 +23,7 @@ On a network that inspects TLS, set `$env:NODE_OPTIONS="--use-system-ca"` before
 - **Reading jobs:** adapters for LinkedIn, Greenhouse and Lever in `src/sites/`, content scripts that answer `read-job`, a paste fallback, and a local pick of the closest base resume (`src/pick.ts`).
 - **Engine:** `src/llm/openrouter.ts` (60 s timeout, 2 retries, cost from usage data), `tailor.ts`, `scorer.ts`, `honesty.ts` (rules 2 to 6), `city.ts`, `loop.ts` (target 80, 5 rounds, $0.10 cap with a forecast), `changes.ts`.
 - **Running from the panel:** `src/runner.ts` in the background worker (keep-alive, recovery of an interrupted run), live progress, the result view with side-by-side highlights, flags to approve or remove, gaps, reverts and cost.
-- **PDF and history:** `src/pdf.ts` (A4, Helvetica, selectable text, `Matvey_D_Backend_Developer.pdf` style names), Download PDF only when no flag is pending (`src/approval.ts`), a History tab with status, and Tailor again replacing the record.
+- **Resume file and history:** DOCX (default, `src/docx.ts`) or PDF (`src/pdf.ts`: A4, Helvetica, selectable text), chosen in Settings and switchable beside the Download button, named like `Matvey_D_Backend_Developer.docx` (`src/fileName.ts`). Download only when no flag is pending (`src/approval.ts`). A History tab with status, and Tailor again replacing the record.
 
 ## Known limits
 
@@ -41,4 +41,4 @@ Decisions 1 to 4 in `docs/PLAN.md` section 10 were settled. Decisions 5 to 10 we
 - `npm run live` with a real key, up to 3 times (phase 4 and phase 6 criteria).
 - A real run from the side panel, closing and reopening the panel mid-run (phase 5).
 - The Greenhouse, Lever and LinkedIn pages in Chrome, especially LinkedIn while signed in (phase 3).
-- A real PDF in Chrome's viewer (phase 6), and the manual toolbar click of phase 1.
+- A real DOCX opened in Word and a real PDF in Chrome's viewer (phase 6), and the manual toolbar click of phase 1.

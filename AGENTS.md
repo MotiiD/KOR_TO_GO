@@ -8,7 +8,7 @@ The machine runs Windows. Use PowerShell. Every command in these docs must work 
 
 ## Resume Tailor
 
-Resume Tailor is a Chrome extension. It reads a job posting on LinkedIn, Greenhouse or Lever, tailors one of the user's base resumes to it, and has a second LLM, acting as an HR screening bot, score the result. It repeats until the score reaches 80 or a cap is hit, then gives the user an honest, tailored PDF.
+Resume Tailor is a Chrome extension. It reads a job posting on LinkedIn, Greenhouse or Lever, tailors one of the user's base resumes to it, and has a second LLM, acting as an HR screening bot, score the result. It repeats until the score reaches 80 or a cap is hit, then gives the user an honest, tailored DOCX or PDF.
 
 ### Start here
 
@@ -37,15 +37,15 @@ Each build takes two steps:
 
 | Build | Brief | Copied to | What it adds |
 |---|---|---|---|
-| 1. Tailor | `docs/SPEC.md` | `docs/PLAN.md` | Base resumes, profile and settings, reading the job on LinkedIn, Greenhouse and Lever, the tailor → score loop with the honesty guard, the PDF, and the history |
-| 2. Autofill | `docs/AUTOFILL.md` (written later as a brief) | `docs/PLAN_AUTOFILL.md` | Filling the application form on the same three sites, attaching the PDF and drafting free-text answers, never clicking Submit |
+| 1. Tailor | `docs/SPEC.md` | `docs/PLAN.md` | Base resumes, profile and settings, reading the job on LinkedIn, Greenhouse and Lever, the tailor → score loop with the honesty guard, the resume file (DOCX or PDF), and the history |
+| 2. Autofill | `docs/AUTOFILL.md` (written later as a brief) | `docs/PLAN_AUTOFILL.md` | Filling the application form on the same three sites, attaching the resume file and drafting free-text answers, never clicking Submit |
 
 Build only what `docs/` asks for. Never build ahead: nothing from build 2 goes into build 1.
 
 ### Folders
 
 - `entrypoints/`: the WXT entry points: the background service worker, the side panel React app, and one content script per job site.
-- `src/`: the core logic: the OpenRouter client, tailor, scorer, loop, honesty guard, PDF, site adapters, storage, prompts and config.
+- `src/`: the core logic: the OpenRouter client, tailor, scorer, loop, honesty guard, PDF and DOCX builders, site adapters, storage, prompts and config.
 - `tests/`: unit tests, Playwright end-to-end tests, shared helpers, and fixtures (saved HTML of job pages and job texts, with a fictional person only).
 - `scripts/`: `live.ts`, which runs the real loop against a job fixture.
 - `docs/`: the documents listed above, plus plans and briefs.

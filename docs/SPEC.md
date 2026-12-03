@@ -26,7 +26,7 @@ We want Resume Tailor to tailor my resume to each job the way a careful career c
 4. **Score it.** A different model, the scorer, acts as an HR/ATS screening bot. It sees only the job and the tailored resume, as a real screener would. It returns a score from 0 to 100 and a list of what to change to raise it without lying.
 5. **Repeat.** The tailor gets the scorer's list and tries again. The loop stops at the first round that scores 80 or more, after 5 rounds, or when the run has cost $0.10, whichever comes first.
 6. **Show the result.** Show the best-scoring version, its score, the remaining gaps the scorer listed, every change from the base resume, and every flag I must approve.
-7. **Make the PDF.** After I approve or remove every flag, generate a PDF named `<FirstName>_<LastInitial>_<Job_Title>.pdf`, for example `Matvey_D_Backend_Developer.pdf`, and let me download it.
+7. **Make the file.** After I approve or remove every flag, generate the resume as a DOCX or a PDF, named `<FirstName>_<LastInitial>_<Job_Title>.<docx|pdf>`, for example `Matvey_D_Backend_Developer.docx`, and let me download it. DOCX is the default; I set the default in Settings and can switch the format for a single download.
 8. **Remember it.** Save the job, the resume used, the final version, the score and the cost to my history.
 
 Our goal: every application I send carries a resume that a screening bot scores 80 or more and that I'd be comfortable defending in an interview.
@@ -44,10 +44,10 @@ The "team" is me. Everything is in a Chrome side panel that stays open next to t
 
 - **Job:** the title, company and location it read, and the base resume it picked, with a switch.
 - **Live progress:** each round as it happens: `Round 3 of 5: tailoring`, then `Round 3 of 5: 74/100`, with the cost so far.
-- **Run states**, each with a clear label: Reading job, Ready, Tailoring, Scoring, Target reached, Best of 5 rounds, Cost limit reached, Needs your approval, PDF ready, Failed.
+- **Run states**, each with a clear label: Reading job, Ready, Tailoring, Scoring, Target reached, Best of 5 rounds, Cost limit reached, Needs your approval, File ready, Failed.
 - **Result:** the best version side by side with the base, the changes highlighted, the flags to approve or remove, the score, the remaining gaps and the total cost.
 - **Resumes:** a form to create and edit base resumes: contact details, headline title, city, summary, experience (employer, title, dates, bullets), skills and education.
-- **Profile and settings:** my OpenRouter API key, the tailor and scorer models, the cities I'm willing to work in, and whether I'm open to relocation.
+- **Profile and settings:** my OpenRouter API key, the tailor and scorer models, the resume file format (DOCX by default, or PDF), the cities I'm willing to work in, and whether I'm open to relocation.
 - **History:** one row per job: company, job title, date, final score, resume used, cost and status (tailored, applied, rejected). I set applied and rejected myself.
 
 ## Rules
@@ -55,7 +55,7 @@ The "team" is me. Everything is in a Chrome side panel that stays open next to t
 1. **Target and caps.** The target is 80/100, at most 5 rounds and at most $0.10 per job. The system must stop the loop at whichever comes first, even if the tailor or the scorer asks for more rounds.
 2. **No invented history.** The tailored resume must have exactly the same employers, job titles, dates, degrees and schools as the base resume. The system must revert any change to these to the base, even if the tailor makes it or the scorer suggests it.
 3. **No invented numbers.** Every number in the tailored resume (percentages, amounts, counts, years) must appear in the base resume. The system must revert any bullet that adds a new number, even if the tailor writes it.
-4. **Close skills only, and only with approval.** The tailor may add a skill only if it names a skill from the base resume that it sits close to (for example PostgreSQL when I have MySQL). The system must drop any added skill that doesn't name an existing one, and must flag every added skill as "Needs your approval". No PDF is made until every flag is approved or removed, even if the score is above 80.
+4. **Close skills only, and only with approval.** The tailor may add a skill only if it names a skill from the base resume that it sits close to (for example PostgreSQL when I have MySQL). The system must drop any added skill that doesn't name an existing one, and must flag every added skill as "Needs your approval". No file is made until every flag is approved or removed, even if the score is above 80.
 5. **The city rule.** The city may change to the job's city only if that city is on my "willing to work in" list. Otherwise my own city stays, with "Open to relocation" added if I turned that on. The system must enforce this, even if the tailor changes the city.
 6. **The headline may change.** The headline title at the top of the resume may change to match the job title, since it states the role I'm applying for, not a past job.
 7. **The key stays local.** My OpenRouter API key is kept only in `chrome.storage.local`. The system must never sync it, log it or send it anywhere except OpenRouter.
@@ -67,18 +67,18 @@ All my data lives in the extension's `chrome.storage.local`:
 
 - **Base resumes:** one or more, structured as above.
 - **Profile:** name, email, phone, city, LinkedIn URL, the cities I'm willing to work in, and the relocation switch.
-- **Settings:** the API key and the two models.
+- **Settings:** the API key, the two models and the resume file format.
 - **History:** one record per job, with its final resume, score, cost and status.
 
 Test fixtures in `tests/fixtures/` use a fictional person only. My real resumes and profile never go into the repo.
 
 ## Not for now
 
-- **Autofill.** It comes in the next build (`docs/AUTOFILL.md`). What is already decided for it: it fills the standard fields from my profile and attaches the PDF, drafts free-text answers with the LLM and highlights them for me to check, and never clicks Submit.
+- **Autofill.** It comes in the next build (`docs/AUTOFILL.md`). What is already decided for it: it fills the standard fields from my profile and attaches the resume file, drafts free-text answers with the LLM and highlights them for me to check, and never clicks Submit.
 - Job sites other than LinkedIn, Greenhouse and Lever.
 - Submitting applications automatically.
 - Languages other than English, and right-to-left resumes.
-- DOCX or any output other than PDF.
+- Any output other than DOCX and PDF.
 - Importing a resume from PDF, DOCX or plain text.
 - Accounts, a server, or syncing between devices.
 - Browsers other than Chrome.

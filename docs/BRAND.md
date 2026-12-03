@@ -11,7 +11,7 @@
 
 - **Brand**: Navy `#1E3A8A`, white text. The panel header and brand marks.
 - **Action**: Blue `#2563EB`, white text. Buttons and links.
-- **Pass**: Green `#16A34A`, white text. A score of 80 or more, and "Target reached" and "PDF ready".
+- **Pass**: Green `#16A34A`, white text. A score of 80 or more, and "Target reached" and "File ready".
 - **Close**: Amber `#D97706`, ink `#0F172A` text. A score of 60–79, "Best of 5 rounds", "Cost limit reached" and every "Needs your approval" flag.
 - **Low**: Red `#DC2626`, white text. A score below 60, "Failed" and errors.
 - **Ink:** `#0F172A` on light surfaces, `#E2E8F0` on dark surfaces.

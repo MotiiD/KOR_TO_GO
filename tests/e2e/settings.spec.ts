@@ -29,6 +29,8 @@ test("settings and profile persist after a reload and never reach storage.sync",
   await panel.getByLabel("Cities I'm willing to work in").fill("Berlin\nLisbon");
   await panel.getByLabel("Open to relocation").check();
   await key.fill("sk-or-test-key");
+  await expect(panel.getByLabel("Resume file format")).toHaveValue("docx");
+  await panel.getByLabel("Resume file format").selectOption("pdf");
   await panel.getByLabel("Tailor model").fill("tailor/model");
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(panel.getByRole("status")).toHaveText("Saved");
@@ -37,6 +39,7 @@ test("settings and profile persist after a reload and never reach storage.sync",
   await panel.getByRole("tab", { name: "Settings" }).click();
   await expect(panel.getByLabel("OpenRouter API key")).toHaveValue("sk-or-test-key");
   await expect(panel.getByLabel("Tailor model")).toHaveValue("tailor/model");
+  await expect(panel.getByLabel("Resume file format")).toHaveValue("pdf");
   await expect(panel.getByLabel("Full name")).toHaveValue("Alex Rivera");
   await expect(panel.getByLabel("Cities I'm willing to work in")).toHaveValue("Berlin\nLisbon");
   await expect(panel.getByLabel("Open to relocation")).toBeChecked();

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DEFAULT_SCORER_MODEL, DEFAULT_TAILOR_MODEL } from "../../../src/config";
 import { splitLines } from "../../../src/format";
-import type { Profile, Settings } from "../../../src/model";
+import { OutputFormatSchema, type Profile, type Settings } from "../../../src/model";
 import {
   getProfile,
   getSettings,
@@ -108,6 +108,21 @@ function SettingsForm({ profile, settings }: { profile: Profile; settings: Setti
           updateSettings({ apiKey });
         }}
       />
+      <label>
+        Resume file format
+        <select
+          value={settingsDraft.outputFormat}
+          onChange={(e) => {
+            updateSettings({ outputFormat: OutputFormatSchema.parse(e.target.value) });
+          }}
+        >
+          {OutputFormatSchema.options.map((option) => (
+            <option key={option} value={option}>
+              {option.toUpperCase()}
+            </option>
+          ))}
+        </select>
+      </label>
       <Field
         label="Tailor model"
         value={settingsDraft.tailorModel}

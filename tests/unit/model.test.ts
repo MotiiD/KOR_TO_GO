@@ -16,6 +16,14 @@ describe("model", () => {
     expect(SettingsSchema.parse(makeSettings()).tailorModel).toBe("tailor/model");
   });
 
+  it("defaults the file format to docx and only accepts docx or pdf", () => {
+    expect(SettingsSchema.parse(makeSettings()).outputFormat).toBe("docx");
+    expect(SettingsSchema.parse(makeSettings({ outputFormat: "pdf" })).outputFormat).toBe("pdf");
+    expect(SettingsSchema.safeParse({ ...makeSettings(), outputFormat: "odt" }).success).toBe(
+      false,
+    );
+  });
+
   it("trims the API key", () => {
     expect(SettingsSchema.parse(makeSettings({ apiKey: "  sk-or-test-key\n" })).apiKey).toBe(
       "sk-or-test-key",

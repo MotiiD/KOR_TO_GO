@@ -71,18 +71,35 @@ test("Target reached: progress shows each round, then the result waits for appro
   await expect(panel.locator("del.diff").first()).toBeVisible();
   expect(stub.calls).toHaveLength(4);
 
-  await expect(panel.getByRole("button", { name: "Download PDF" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: /^Download/ })).toHaveCount(0);
 
   await panel.getByRole("button", { name: "Approve" }).click();
-  await expect(panel.getByText("PDF ready", { exact: true })).toBeVisible();
+  await expect(panel.getByText("File ready", { exact: true })).toBeVisible();
 
-  const [download] = await Promise.all([
+  // DOCX is the default format.
+  await expect(panel.getByLabel("File format")).toHaveValue("docx");
+  const [docx] = await Promise.all([
+    panel.waitForEvent("download"),
+    panel.getByRole("button", { name: "Download DOCX" }).click(),
+  ]);
+  expect(docx.suggestedFilename()).toBe("Alex_R_Frontend_Engineer.docx");
+  expect(
+    readFileSync(await docx.path())
+      .subarray(0, 2)
+      .toString("latin1"),
+  ).toBe("PK");
+
+  await panel.getByLabel("File format").selectOption("pdf");
+  const [pdf] = await Promise.all([
     panel.waitForEvent("download"),
     panel.getByRole("button", { name: "Download PDF" }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("Alex_R_Frontend_Engineer.pdf");
-  const file = readFileSync(await download.path());
-  expect(file.subarray(0, 4).toString("latin1")).toBe("%PDF");
+  expect(pdf.suggestedFilename()).toBe("Alex_R_Frontend_Engineer.pdf");
+  expect(
+    readFileSync(await pdf.path())
+      .subarray(0, 4)
+      .toString("latin1"),
+  ).toBe("%PDF");
 });
 
 test("Best of 5 rounds: 10 calls and the best score is kept", async ({ context, openPanel }) => {
@@ -156,7 +173,7 @@ test("a failed Tailor again shows its error above the old result", async ({
   expect(stub.calls).toHaveLength(3);
 });
 
-test("a dishonest tailor reply is repaired by the guard, in the result and in the PDF", async ({
+test("a dishonest tailor reply is repaired by the guard, in the result and in the files", async ({
   context,
   openPanel,
 }) => {
@@ -187,6 +204,7 @@ test("a dishonest tailor reply is repaired by the guard, in the result and in th
     panel.getByText("Kept the city Lisbon · Open to relocation: the tailor wanted Munich"),
   ).toBeVisible();
 
+  await panel.getByLabel("File format").selectOption("pdf");
   const [download] = await Promise.all([
     panel.waitForEvent("download"),
     panel.getByRole("button", { name: "Download PDF" }).click(),
@@ -215,6 +233,6 @@ test("Removing a flagged skill makes no call, keeps the score and says so", asyn
 
   await expect(panel.getByText("Scored before you removed 1 skill")).toBeVisible();
   await expect(panel.getByText("Target reached · 85/100")).toBeVisible();
-  await expect(panel.getByText("PDF ready", { exact: true })).toBeVisible();
+  await expect(panel.getByText("File ready", { exact: true })).toBeVisible();
   expect(stub.calls).toHaveLength(2);
 });
