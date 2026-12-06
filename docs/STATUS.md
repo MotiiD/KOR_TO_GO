@@ -59,6 +59,9 @@ Decisions 1 to 4 in `docs/PLAN.md` section 10 were settled. Decisions 5 to 10 we
 
 - Phase 3, choosing models: built, waiting only for Matvey's live comparison. Settings offers the models that support structured output (from OpenRouter's public list) with their prices in the two model fields, warns when a typed id isn't in the list, falls back to plain inputs when the list can't be loaded, and has a Use recommended models button. The defaults in src/config.ts are unchanged until the comparison is done.
 
+- Phase 4, reliable page reads: built, waiting for Matvey's check on his real LinkedIn. The content script waits up to 4 s (READ_WAIT_MS) for a single-page app to draw the job before it answers. A read that fails now says why: empty (the pane never filled), 	oo-short (a card with a stub description), 
+ot-a-job, or missing (no script answered even after the panel injected one, which also means a tab opened before the install no longer needs a reload). Read again shows Tried again at 09:12:03: <reason>. LinkedIn matches every /jobs/* URL with a currentJobId (including /jobs/search-results/), has fallback selectors for the newer layout and an About the job heading fallback, and refuses a pane whose data-job-id is another job. With debug on, every read is in the Debug tab with its probes (counts and lengths, never page text). The job screen was split into ReadyJob, SiteReady and useJobRead. If LinkedIn still can't be read, turn on Debug mode, read the page, press Copy report in the Debug tab and send it: the selectors are adjusted from that report.
+
 ## Speed baseline
 
 Waiting for Matvey: run `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` once with the current defaults (needs `OPENROUTER_API_KEY` in `.env`) and paste the per-call lines here with the date. This is the "before" for phases 2 and 3.

@@ -1,6 +1,6 @@
-import { readJobPostingJsonLd } from "./jsonld";
-import { firstReadable } from "./posting";
-import { descriptionOf, textOf } from "./text";
+import { jsonLdProbe, readJobPostingJsonLd } from "./jsonld";
+import { readPosting } from "./posting";
+import { descriptionOf, probeOf, textOf } from "./text";
 import type { RawJob, SiteAdapter } from "./types";
 
 const JOB_PATH = /^\/([^/]+)\/([0-9a-f-]{36})(?:\/apply)?\/?$/i;
@@ -14,15 +14,17 @@ function companyOf(doc: Document): string {
   return logo || (doc.title.split(" - ")[0] ?? "");
 }
 
+const TITLE = ".posting-headline h2";
+const LOCATION = ".posting-categories .location";
+const DESCRIPTION =
+  ".posting-page .section-wrapper:not(.accent-section) .section.page-centered:not(.last-section-apply)";
+
 function readSelectors(doc: Document): RawJob {
   return {
-    title: textOf(doc, ".posting-headline h2"),
+    title: textOf(doc, TITLE),
     company: companyOf(doc),
-    location: textOf(doc, ".posting-categories .location"),
-    description: descriptionOf(
-      doc,
-      ".posting-page .section-wrapper:not(.accent-section) .section.page-centered:not(.last-section-apply)",
-    ),
+    location: textOf(doc, LOCATION),
+    description: descriptionOf(doc, DESCRIPTION),
   };
 }
 
@@ -34,9 +36,13 @@ export const leverAdapter: SiteAdapter = {
     const match = JOB_PATH.exec(url.pathname);
     return `${url.origin}/${match?.[1] ?? ""}/${match?.[2] ?? ""}`;
   },
-  read: (doc, url) =>
-    firstReadable("lever", leverAdapter.canonicalUrl(url), [
-      readJobPostingJsonLd(doc),
-      readSelectors(doc),
-    ]),
+  read: (doc, url) => {
+    const structured = readJobPostingJsonLd(doc);
+    return readPosting(
+      "lever",
+      leverAdapter.canonicalUrl(url),
+      [structured, readSelectors(doc)],
+      [jsonLdProbe(structured), probeOf(doc, TITLE), probeOf(doc, DESCRIPTION)],
+    );
+  },
 };

@@ -5,7 +5,7 @@ export default defineConfig({
   manifest: {
     name: "Resume Tailor",
     description: "Tailors your resume to a job and scores it like a screening bot.",
-    permissions: ["sidePanel", "storage"],
+    permissions: ["sidePanel", "storage", "scripting"],
     host_permissions: [
       "https://www.linkedin.com/*",
       "https://*.greenhouse.io/*",

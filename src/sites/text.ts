@@ -1,3 +1,5 @@
+import type { Probe } from "../model";
+
 const BLOCK_TAGS = new Set([
   "P",
   "DIV",
@@ -49,6 +51,13 @@ export function htmlToText(element: Element): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+// What one selector sees on the page, for the debug report: how many elements, how much text. Never the text.
+export function probeOf(root: ParentNode, selector: string): Probe {
+  const elements = [...root.querySelectorAll(selector)];
+  const chars = elements.reduce((sum, element) => sum + element.textContent.trim().length, 0);
+  return { name: selector, found: elements.length, chars };
 }
 
 export function textOf(root: ParentNode, selector: string): string {

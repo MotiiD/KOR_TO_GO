@@ -6,7 +6,7 @@ const JOB_URL = new URL("https://jobs.lever.co/paperlane/0b1c2d3e-0000-4000-8000
 
 describe("lever adapter", () => {
   it("reads the job from JSON-LD", () => {
-    const job = leverAdapter.read(loadPage("lever-job.html"), JOB_URL);
+    const { job } = leverAdapter.read(loadPage("lever-job.html"), JOB_URL);
     expect(job).toMatchObject({
       url: "https://jobs.lever.co/paperlane/0b1c2d3e-0000-4000-8000-000000000002",
       site: "lever",
@@ -20,7 +20,7 @@ describe("lever adapter", () => {
   });
 
   it("falls back to selectors, keeping each section of the description", () => {
-    const job = leverAdapter.read(loadPage("lever-no-jsonld.html"), JOB_URL);
+    const { job } = leverAdapter.read(loadPage("lever-no-jsonld.html"), JOB_URL);
     expect(job).toMatchObject({
       title: "Frontend Engineer",
       company: "Paperlane",
@@ -32,7 +32,7 @@ describe("lever adapter", () => {
   });
 
   it("returns null for a page it cannot read", () => {
-    expect(leverAdapter.read(loadPage("broken-job.html"), JOB_URL)).toBeNull();
+    expect(leverAdapter.read(loadPage("broken-job.html"), JOB_URL).job).toBeNull();
   });
 
   it("matches job and apply pages, not the company list", () => {

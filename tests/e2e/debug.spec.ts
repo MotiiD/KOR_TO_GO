@@ -68,7 +68,7 @@ test("a run with debug on fills the log, shows round timing and never logs the k
   await expect(panel.getByText("Target reached · 85/100")).toBeVisible();
 
   await panel.getByRole("tab", { name: "Debug" }).click();
-  const rows = panel.locator("tbody tr");
+  const rows = panel.locator("table").first().locator("tbody tr");
   await expect(rows).toHaveCount(4);
   await expect(rows.first()).toContainText("scorer");
   await expect(rows.first()).toContainText("1200 / 80 (30)");

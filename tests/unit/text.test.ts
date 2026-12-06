@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { htmlStringToText, htmlToText } from "../../src/sites/text";
+import { htmlStringToText, htmlToText, probeOf } from "../../src/sites/text";
 
 function element(html: string): Element {
   const div = document.createElement("div");
@@ -35,5 +35,13 @@ describe("htmlStringToText", () => {
   it("reads raw and doubly escaped html", () => {
     expect(htmlStringToText("<p>Raw</p>", document)).toBe("Raw");
     expect(htmlStringToText("&lt;p&gt;Escaped&lt;/p&gt;", document)).toBe("Escaped");
+  });
+});
+
+describe("probeOf", () => {
+  it("counts the elements a selector finds and how much text they hold, never the text", () => {
+    const root = element("<p class='a'>Hello</p><p class='a'> World </p><p class='b'></p>");
+    expect(probeOf(root, ".a")).toEqual({ name: ".a", found: 2, chars: 10 });
+    expect(probeOf(root, ".missing")).toEqual({ name: ".missing", found: 0, chars: 0 });
   });
 });

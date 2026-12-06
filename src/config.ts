@@ -30,3 +30,7 @@ export const DEBUG_REPLY_CHARS = 3000;
 
 // The lowest effort every reasoning model accepts ("none" is rejected by models that must reason). Reasoning tokens cost time.
 export const REASONING_EFFORT = "minimal";
+
+// How long a content script waits for a single-page app to draw the job before it answers.
+export const READ_WAIT_MS = 4000;
+export const READ_DEBOUNCE_MS = 150;

@@ -253,5 +253,15 @@ export const ReadReportSchema = z.object({
 });
 export type ReadReport = z.infer<typeof ReadReportSchema>;
 
+// The part of a read report that only the page itself can tell: the content script sends it back with its answer.
+export const PageReadSchema = ReadReportSchema.pick({
+  adapter: true,
+  waitedMs: true,
+  probes: true,
+  outcome: true,
+});
+export type PageRead = z.infer<typeof PageReadSchema>;
+export type Probe = ReadReport["probes"][number];
+
 export const DebugEntrySchema = z.discriminatedUnion("kind", [CallTraceSchema, ReadReportSchema]);
 export type DebugEntry = z.infer<typeof DebugEntrySchema>;

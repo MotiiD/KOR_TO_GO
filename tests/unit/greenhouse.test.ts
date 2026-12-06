@@ -6,7 +6,7 @@ const JOB_URL = new URL("https://job-boards.greenhouse.io/fjordanalytics/jobs/41
 
 describe("greenhouse adapter", () => {
   it("reads title, company, location and a structured description from JSON-LD", () => {
-    const job = greenhouseAdapter.read(loadPage("greenhouse-job.html"), JOB_URL);
+    const { job } = greenhouseAdapter.read(loadPage("greenhouse-job.html"), JOB_URL);
     expect(job).toMatchObject({
       url: "https://job-boards.greenhouse.io/fjordanalytics/jobs/4100000001",
       site: "greenhouse",
@@ -24,7 +24,7 @@ describe("greenhouse adapter", () => {
   });
 
   it("falls back to selectors when there is no JSON-LD", () => {
-    const job = greenhouseAdapter.read(
+    const { job } = greenhouseAdapter.read(
       loadPage("greenhouse-no-jsonld.html"),
       new URL("https://job-boards.greenhouse.io/orbitfreight/jobs/4100000002"),
     );
@@ -37,7 +37,7 @@ describe("greenhouse adapter", () => {
   });
 
   it("reads the legacy board layout", () => {
-    const job = greenhouseAdapter.read(
+    const { job } = greenhouseAdapter.read(
       loadPage("greenhouse-legacy-job.html"),
       new URL("https://boards.greenhouse.io/olivegrove/jobs/4100000003"),
     );
@@ -49,7 +49,7 @@ describe("greenhouse adapter", () => {
   });
 
   it("returns null for a page it cannot read", () => {
-    expect(greenhouseAdapter.read(loadPage("broken-job.html"), JOB_URL)).toBeNull();
+    expect(greenhouseAdapter.read(loadPage("broken-job.html"), JOB_URL).job).toBeNull();
   });
 
   it("matches job pages on both hosts and nothing else", () => {

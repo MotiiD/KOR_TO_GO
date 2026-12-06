@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Probe } from "../model";
 import { htmlStringToText } from "./text";
 import type { RawJob } from "./types";
 
@@ -76,4 +77,8 @@ export function readJobPostingJsonLd(doc: Document): RawJob | null {
     }
   }
   return null;
+}
+
+export function jsonLdProbe(job: RawJob | null): Probe {
+  return { name: "json-ld JobPosting", found: job ? 1 : 0, chars: job?.description.length ?? 0 };
 }

@@ -1,6 +1,6 @@
-import { firstReadable } from "./posting";
-import { descriptionOf, textOf } from "./text";
-import { readJobPostingJsonLd } from "./jsonld";
+import { readPosting } from "./posting";
+import { descriptionOf, probeOf, textOf } from "./text";
+import { jsonLdProbe, readJobPostingJsonLd } from "./jsonld";
 import type { RawJob, SiteAdapter } from "./types";
 
 const HOSTS = ["boards.greenhouse.io", "job-boards.greenhouse.io"];
@@ -19,12 +19,16 @@ function companyOf(doc: Document, url: URL): string {
   return slug.replace(/[-_]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+const TITLE = ".job__title h1, h1.app-title";
+const LOCATION = ".job__location, .location";
+const DESCRIPTION = ".job__description, #content";
+
 function readSelectors(doc: Document, url: URL): RawJob {
   return {
-    title: textOf(doc, ".job__title h1, h1.app-title"),
+    title: textOf(doc, TITLE),
     company: companyOf(doc, url),
-    location: textOf(doc, ".job__location, .location"),
-    description: descriptionOf(doc, ".job__description, #content"),
+    location: textOf(doc, LOCATION),
+    description: descriptionOf(doc, DESCRIPTION),
   };
 }
 
@@ -33,9 +37,13 @@ export const greenhouseAdapter: SiteAdapter = {
   matches: (url) =>
     url.protocol === "https:" && HOSTS.includes(url.hostname) && JOB_PATH.test(url.pathname),
   canonicalUrl: (url) => `${url.origin}${url.pathname.replace(/\/$/, "")}`,
-  read: (doc, url) =>
-    firstReadable("greenhouse", greenhouseAdapter.canonicalUrl(url), [
-      readJobPostingJsonLd(doc),
-      readSelectors(doc, url),
-    ]),
+  read: (doc, url) => {
+    const structured = readJobPostingJsonLd(doc);
+    return readPosting(
+      "greenhouse",
+      greenhouseAdapter.canonicalUrl(url),
+      [structured, readSelectors(doc, url)],
+      [jsonLdProbe(structured), probeOf(doc, TITLE), probeOf(doc, DESCRIPTION)],
+    );
+  },
 };

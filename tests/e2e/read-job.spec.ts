@@ -39,6 +39,14 @@ const SITES = [
     meta: "Tessera Health · Tel Aviv, Israel",
     resumeId: undefined,
   },
+  {
+    name: "LinkedIn (newer layout)",
+    url: "https://www.linkedin.com/jobs/search-results/?currentJobId=3900000005",
+    fixture: "linkedin-job-search-results.html",
+    title: "Platform Engineer",
+    meta: "Zenith Cloud \u00b7 Lisbon, Portugal",
+    resumeId: "resume-frontend",
+  },
 ] as const;
 
 for (const site of SITES) {
@@ -75,7 +83,9 @@ test("an unreadable page shows the message and the paste form, and pasting leads
   await panel.reload();
 
   await expect(
-    panel.getByText("Couldn't read this job. Reload the page, or paste the job text."),
+    panel.getByText(
+      "The job didn't finish loading. Wait a moment and read again, or paste the job text.",
+    ),
   ).toBeVisible();
   await panel.getByRole("button", { name: "Use this job" }).click();
   await expect(panel.getByText("Title, company and the job text are required.")).toBeVisible();
@@ -124,4 +134,92 @@ test("a page on a job site that is not a job offers the paste form", async ({
     panel.getByText("This page isn't a LinkedIn, Greenhouse or Lever job."),
   ).toBeVisible();
   await expect(panel.getByRole("button", { name: "Use this job" })).toBeVisible();
+});
+
+test("a card with a stub description says it is too short", async ({ context, openPanel }) => {
+  const url = "https://www.linkedin.com/jobs/search/?currentJobId=3900000007";
+  const { tabId } = await openJobTab(context, url, "linkedin-job-short.html");
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, SEED);
+  await panel.reload();
+
+  await expect(
+    panel.getByText(/Found "Support Engineer", but the description is too short/),
+  ).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Use this job" })).toBeVisible();
+});
+
+test("Read again shows when it tried and why it failed, each time", async ({
+  context,
+  openPanel,
+}) => {
+  const url = "https://job-boards.greenhouse.io/fjordanalytics/jobs/4100000009";
+  const { tabId } = await openJobTab(context, url, "broken-job.html");
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, SEED);
+  await panel.reload();
+
+  const failure = panel.getByRole("alert").filter({ hasText: "didn't finish loading" });
+  await expect(failure).toBeVisible();
+  await expect(failure).not.toContainText("Tried again");
+
+  await panel.getByRole("button", { name: "Read again" }).click();
+  await expect(failure).toContainText(/^Tried again at \d\d:\d\d:\d\d: /);
+  const first = (await failure.textContent())?.match(/at (\d\d:\d\d:\d\d)/)?.[1];
+
+  await panel.getByRole("button", { name: "Read again" }).click();
+  await expect(failure).toContainText(/^Tried again at \d\d:\d\d:\d\d: /);
+  await expect
+    .poll(async () => (await failure.textContent())?.match(/at (\d\d:\d\d:\d\d)/)?.[1])
+    .not.toBe(first);
+});
+
+test("with debug on, every read lands in the Debug tab with its probes", async ({
+  context,
+  openPanel,
+}) => {
+  const { tabId } = await openJobTab(
+    context,
+    "https://www.linkedin.com/jobs/search-results/?currentJobId=3900000005",
+    "linkedin-job-search-results.html",
+  );
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, { ...SEED, settings: makeSettings({ debug: true }) });
+  await panel.reload();
+  await expect(panel.getByText("Platform Engineer", { exact: true })).toBeVisible();
+
+  await panel.getByRole("tab", { name: "Debug" }).click();
+  await expect(panel.getByRole("heading", { name: "Page reads" })).toBeVisible();
+  const row = panel.locator("tbody tr").first();
+  await expect(row).toContainText("linkedin");
+  await expect(row).toContainText("answered");
+  await expect(row).toContainText("read");
+  await expect(row).toContainText("heading About the job x1");
+  await expect(row).not.toContainText("Zenith");
+});
+
+test("every site's script file exists in the build and can be injected into a tab", async ({
+  context,
+  openPanel,
+}) => {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  for (const site of SITES.slice(0, 3)) {
+    const { tabId } = await openJobTab(context, site.url, site.fixture);
+    const file = `/content-scripts/${site.name.toLowerCase()}.js`;
+    const injected = await worker.evaluate(
+      async ({ id, path }) => {
+        await chrome.scripting.executeScript({ target: { tabId: id }, files: [path] });
+        return true;
+      },
+      { id: tabId, path: file },
+    );
+    expect(injected).toBe(true);
+  }
+  // A panel on the last tab still reads it, with two listeners now answering.
+  const lever = SITES[1];
+  const { tabId } = await openJobTab(context, lever.url, lever.fixture);
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, SEED);
+  await panel.reload();
+  await expect(panel.getByText(lever.title, { exact: true })).toBeVisible();
 });

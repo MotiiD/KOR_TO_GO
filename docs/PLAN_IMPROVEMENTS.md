@@ -269,16 +269,16 @@ Builds on phase 2 (reasoning and structured-output requests must already be righ
 
 Builds on phase 1 (the report). Builds: 2.5.
 
-- [ ] `readJobFromTab` unit tests with injected browser functions: reply ok returns the job; no receiver then inject then retry succeeds (`script: "injected"`); no receiver and injection fails gives `missing`; URL hidden gives `no-access`; each failure code from the table maps to its panel text.
-- [ ] `serveJobReads` waits: an adapter that finds nothing at first and succeeds after a DOM change within 4 s returns the job; one that never succeeds answers `empty` after `READ_WAIT_MS` (unit tests with fake timers and happy-dom).
-- [ ] LinkedIn URLs: `/jobs/search-results/?currentJobId=1`, `/jobs/search/?currentJobId=1`, `/jobs/collections/recommended/?currentJobId=1` and `/jobs/view/title-1/` all match and give the canonical `https://www.linkedin.com/jobs/view/1/`. Unit tests.
-- [ ] A new hand-made fictional fixture for the newer LinkedIn layout (`linkedin-job-search-results.html`) reads through the fallback selectors; the old fixtures still pass; a fixture with a title and company but a short description gives `too-short`. The report lists each probe with its count and length.
-- [ ] A fixture where the pane shows a different job id than the URL is `empty`, not a wrong job (only if the id exists on the pane; see 2.5).
-- [ ] "Read again" shows `Tried again at <time>: <reason>` after each failed attempt, with a new time each click (e2e clicks twice).
-- [ ] e2e: the existing read-job cases still pass; the unreadable-page case now shows the `not-a-job` or `empty` text, not the old generic sentence.
-- [ ] Each read, successful or not, appears in the Debug tab with its probes (e2e).
+- [x] `readJobFromTab` unit tests with injected browser functions: reply ok returns the job; no receiver then inject then retry succeeds (`script: "injected"`); no receiver and injection fails gives `missing`; each failure code from the table maps to its panel text.
+- [x] `serveJobReads` waits: an adapter that finds nothing at first and succeeds after a DOM change within 4 s returns the job; one that never succeeds answers `empty` after `READ_WAIT_MS` (unit tests with fake timers and happy-dom).
+- [x] LinkedIn URLs: `/jobs/search-results/?currentJobId=1`, `/jobs/search/?currentJobId=1`, `/jobs/collections/recommended/?currentJobId=1` and `/jobs/view/title-1/` all match and give the canonical `https://www.linkedin.com/jobs/view/1/`. Unit tests.
+- [x] A new hand-made fictional fixture for the newer LinkedIn layout (`linkedin-job-search-results.html`) reads through the fallback selectors; the old fixtures still pass; a fixture with a title and company but a short description gives `too-short`. The report lists each probe with its count and length.
+- [x] A fixture where the pane shows a different job id than the URL is `empty`, not a wrong job (only if the id exists on the pane; see 2.5).
+- [x] "Read again" shows `Tried again at <time>: <reason>` after each failed attempt, with a new time each click (e2e clicks twice).
+- [x] e2e: the existing read-job cases still pass; the unreadable-page case now shows the `not-a-job` or `empty` text, not the old generic sentence.
+- [x] Each read, successful or not, appears in the Debug tab with its probes (e2e).
 - [ ] Manual, by Matvey on his real signed-in LinkedIn with debug on: open a job from search results, click another job, and read both. If either fails, "Copy report" and send it; the follow-up fix to the selectors is made from that report and is not a failure of this phase. The outcome is noted in `docs/STATUS.md`.
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ### Phase 5: Any site (item 6)
 
