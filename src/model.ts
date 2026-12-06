@@ -80,7 +80,7 @@ export const SettingsSchema = z
   });
 export type Settings = z.infer<typeof SettingsSchema>;
 
-export const SiteSchema = z.enum(["linkedin", "greenhouse", "lever", "pasted"]);
+export const SiteSchema = z.enum(["linkedin", "greenhouse", "lever", "generic", "pasted"]);
 
 export const JobPostingSchema = z.object({
   url: required,
@@ -246,7 +246,7 @@ export const ReadReportSchema = z.object({
   at: z.string(),
   url: z.string(),
   adapter: SiteSchema.exclude(["pasted"]).nullable(),
-  script: z.enum(["answered", "injected", "missing", "no-access"]),
+  script: z.enum(["answered", "injected", "missing"]),
   waitedMs: z.number(),
   probes: z.array(z.object({ name: z.string(), found: z.number(), chars: z.number() })),
   outcome: z.enum(["read", "empty", "too-short", "not-a-job"]),

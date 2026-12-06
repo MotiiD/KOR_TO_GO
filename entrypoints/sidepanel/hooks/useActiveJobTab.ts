@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
+import { watchAccess } from "../../../src/access";
 
 export interface ActiveTab {
+  id: number;
+  // null when Chrome hides the address because the extension has no access to the site.
+  url: URL | null;
+}
+
+export interface ReadableTab {
   id: number;
   url: URL;
 }
@@ -18,8 +25,8 @@ async function currentTab(): Promise<ActiveTab | null> {
     id === null
       ? (await browser.tabs.query({ active: true, currentWindow: true }))[0]
       : await browser.tabs.get(id);
-  if (tab?.id === undefined || !tab.url) return null;
-  return { id: tab.id, url: new URL(tab.url) };
+  if (tab?.id === undefined) return null;
+  return { id: tab.id, url: tab.url ? new URL(tab.url) : null };
 }
 
 // The tab the panel is about. URL changes cover LinkedIn's single-page navigation too.
@@ -31,7 +38,7 @@ export function useActiveJobTab(): ActiveTab | null {
       currentTab().then(
         (next) => {
           setTab((previous) =>
-            previous && next && previous.id === next.id && previous.url.href === next.url.href
+            previous && next && previous.id === next.id && previous.url?.href === next.url?.href
               ? previous
               : next,
           );
@@ -44,7 +51,10 @@ export function useActiveJobTab(): ActiveTab | null {
     refresh();
     browser.tabs.onActivated.addListener(refresh);
     browser.tabs.onUpdated.addListener(refresh);
+    // Granting or removing access changes what Chrome shows of the tab.
+    const stopWatching = watchAccess(refresh);
     return () => {
+      stopWatching();
       browser.tabs.onActivated.removeListener(refresh);
       browser.tabs.onUpdated.removeListener(refresh);
     };

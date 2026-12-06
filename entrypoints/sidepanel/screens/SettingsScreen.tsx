@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DEFAULT_SCORER_MODEL, DEFAULT_TAILOR_MODEL } from "../../../src/config";
+import { requestAllSitesAccess, revokeAllSitesAccess } from "../../../src/access";
 import { formatModelPrice, splitLines } from "../../../src/format";
 import type { ModelInfo } from "../../../src/llm/openrouter";
 import { OutputFormatSchema, type Profile, type Settings } from "../../../src/model";
@@ -12,6 +13,7 @@ import {
   watchSettings,
 } from "../../../src/storage";
 import { Field } from "../components/Field";
+import { useAllSitesAccess } from "../hooks/useAllSitesAccess";
 import { useModels } from "../hooks/useModels";
 import { useStored } from "../hooks/useStored";
 
@@ -28,6 +30,7 @@ function SettingsForm({ profile, settings }: { profile: Profile; settings: Setti
   const [settingsDraft, setSettingsDraft] = useState(settings);
   const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
   const models = useModels();
+  const siteAccess = useAllSitesAccess();
 
   const updateProfile = (patch: Partial<Profile>) => {
     setProfileDraft((current) => ({ ...current, ...patch }));
@@ -179,6 +182,28 @@ function SettingsForm({ profile, settings }: { profile: Profile; settings: Setti
         >
           Use recommended models
         </button>
+      </div>
+      <div className="stack">
+        <strong>Read job pages on any site</strong>
+        <span className="muted">
+          {siteAccess === null
+            ? "Checking"
+            : siteAccess
+              ? "Allowed. Careers pages on any site can be read while this panel is open on them."
+              : "Not allowed. Only LinkedIn, Greenhouse and Lever pages can be read."}
+        </span>
+        <div className="row">
+          <button
+            type="button"
+            className="plain"
+            disabled={siteAccess === null}
+            onClick={() => {
+              void (siteAccess ? revokeAllSitesAccess() : requestAllSitesAccess());
+            }}
+          >
+            {siteAccess ? "Stop allowing" : "Allow on all sites"}
+          </button>
+        </div>
       </div>
       <label className="row">
         <input

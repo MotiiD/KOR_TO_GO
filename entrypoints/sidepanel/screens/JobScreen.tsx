@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { browser } from "wxt/browser";
 import { StartRunReplySchema } from "../../../src/messages";
 import { isActiveStatus, type JobPosting, type Resume } from "../../../src/model";
@@ -15,13 +15,14 @@ import {
   watchRun,
   watchSettings,
 } from "../../../src/storage";
+import { AccessNotice } from "../components/AccessNotice";
 import { PasteJobForm } from "../components/PasteJobForm";
 import { ResultView } from "../components/ResultView";
 import { ReadyJob, type ReadyControls } from "../components/ReadyJob";
 import { RunProgress } from "../components/RunProgress";
 import { SiteReady } from "../components/SiteReady";
 import { StateBadge } from "../components/StateBadge";
-import { useActiveJobTab, type ActiveTab } from "../hooks/useActiveJobTab";
+import { useActiveJobTab, type ActiveTab, type ReadableTab } from "../hooks/useActiveJobTab";
 import { useStored } from "../hooks/useStored";
 import type { Tab } from "../tabs";
 
@@ -104,7 +105,7 @@ function SiteJob({
   adapter,
   resumes,
 }: {
-  tab: ActiveTab;
+  tab: ReadableTab;
   adapter: SiteAdapter;
   resumes: Resume[];
 }) {
@@ -130,16 +131,28 @@ function OtherPage({ tabUrl, resumes }: { tabUrl: URL | null; resumes: Resume[] 
   if (pasted) return <JobFlow job={pasted} resumes={resumes} />;
   return (
     <>
-      <p>This page isn&apos;t a LinkedIn, Greenhouse or Lever job.</p>
+      <p>This page isn&apos;t one Resume Tailor can read. Only https pages are.</p>
       <PasteJobForm tabUrl={tabUrl} onSubmit={setPasted} />
     </>
   );
 }
 
+function HiddenPage({ resumes }: { resumes: Resume[] }) {
+  const [pasted, setPasted] = useState<JobPosting | null>(null);
+  if (pasted) return <JobFlow job={pasted} resumes={resumes} />;
+  return <AccessNotice onPasted={setPasted} />;
+}
+
 function JobContent({ tab, resumes }: { tab: ActiveTab | null; resumes: Resume[] }) {
-  const adapter = tab && adapterFor(tab.url);
-  if (tab && adapter) return <SiteJob tab={tab} adapter={adapter} resumes={resumes} />;
-  return <OtherPage tabUrl={tab?.url ?? null} resumes={resumes} />;
+  // Stable between renders, because a new object would make the page be read again.
+  const readable = useMemo<ReadableTab | null>(
+    () => (tab?.url ? { id: tab.id, url: tab.url } : null),
+    [tab],
+  );
+  if (tab && tab.url === null) return <HiddenPage resumes={resumes} />;
+  const adapter = readable && adapterFor(readable.url);
+  if (readable && adapter) return <SiteJob tab={readable} adapter={adapter} resumes={resumes} />;
+  return <OtherPage tabUrl={readable?.url ?? null} resumes={resumes} />;
 }
 
 interface JobScreenProps {
@@ -205,5 +218,5 @@ export function JobScreen({ goTo, openJob, onCloseOpenJob }: JobScreenProps) {
       </>
     );
   }
-  return <JobContent key={tab?.url.href ?? "none"} tab={tab} resumes={resumes} />;
+  return <JobContent key={tab?.url?.href ?? tab?.id ?? "none"} tab={tab} resumes={resumes} />;
 }

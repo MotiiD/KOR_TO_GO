@@ -112,3 +112,14 @@ test("Use recommended models puts both defaults back", async ({ openPanel }) => 
   await expect(panel.getByLabel("Tailor model")).toHaveValue("openai/gpt-4.1-mini");
   await expect(panel.getByLabel("Scorer model")).toHaveValue("google/gemini-2.5-flash");
 });
+
+test("Settings shows that reading any site is not allowed yet, with the button to allow it", async ({
+  openPanel,
+}) => {
+  const panel = await openPanel();
+  await panel.getByRole("tab", { name: "Settings" }).click();
+  await expect(panel.getByText("Read job pages on any site")).toBeVisible();
+  await expect(panel.getByText(/^Not allowed\./)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Allow on all sites" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Stop allowing" })).toHaveCount(0);
+});

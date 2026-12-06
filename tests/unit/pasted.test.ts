@@ -20,8 +20,16 @@ describe("buildPastedJob", () => {
     });
   });
 
+  it("keeps the canonical url of any other https page, without its tracking parameters", () => {
+    const job = buildPastedJob(
+      fields,
+      new URL("https://careers.acme.example/jobs?job=12&utm_source=mail#apply"),
+    );
+    expect(job.url).toBe("https://careers.acme.example/jobs?job=12");
+  });
+
   it("uses a stable hash url elsewhere", () => {
-    const a = buildPastedJob(fields, new URL("https://example.com/"));
+    const a = buildPastedJob(fields, new URL("http://example.com/"));
     const b = buildPastedJob(fields, null);
     const c = buildPastedJob({ ...fields, description: "Another text." }, null);
     expect(a.url).toMatch(/^pasted:[0-9a-f]+$/);

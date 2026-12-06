@@ -34,3 +34,6 @@ export const REASONING_EFFORT = "minimal";
 // How long a content script waits for a single-page app to draw the job before it answers.
 export const READ_WAIT_MS = 4000;
 export const READ_DEBOUNCE_MS = 150;
+
+// Every https site: where the optional permission is asked for.
+export const ALL_SITES_ORIGINS = ["https://*/*"];

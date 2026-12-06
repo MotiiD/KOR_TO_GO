@@ -121,7 +121,7 @@ test("a job already in history shows the record and Tailor again, which reads th
   await expect(panel.getByText("Paperlane · Remote (Europe)")).toBeVisible();
 });
 
-test("a page on a job site that is not a job offers the paste form", async ({
+test("a page on a job site that is not a job says so and offers the paste form", async ({
   context,
   openPanel,
 }) => {
@@ -130,9 +130,7 @@ test("a page on a job site that is not a job offers the paste form", async ({
   await seedStorage(panel, SEED);
   await panel.reload();
 
-  await expect(
-    panel.getByText("This page isn't a LinkedIn, Greenhouse or Lever job."),
-  ).toBeVisible();
+  await expect(panel.getByText(/The job didn't finish loading/)).toBeVisible();
   await expect(panel.getByRole("button", { name: "Use this job" })).toBeVisible();
 });
 
@@ -222,4 +220,57 @@ test("every site's script file exists in the build and can be injected into a ta
   await seedStorage(panel, SEED);
   await panel.reload();
   await expect(panel.getByText(lever.title, { exact: true })).toBeVisible();
+});
+
+test("a page on any other site is read by the generic script, injected when the panel asks", async ({
+  context,
+  openPanel,
+}) => {
+  // openrouter.ai is a site the extension can already see, so this runs without the optional permission.
+  const url = "https://openrouter.ai/careers/backend-developer";
+  const { tabId } = await openJobTab(context, url, "generic-og-job.html");
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, { ...SEED, settings: makeSettings({ debug: true }) });
+  await panel.reload();
+
+  await expect(panel.getByText("Backend Developer", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Brightway \u00b7 Amsterdam, Netherlands")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Tailor" })).toBeVisible();
+
+  await panel.getByRole("tab", { name: "Debug" }).click();
+  const row = panel.locator("tbody tr").first();
+  await expect(row).toContainText("generic");
+  await expect(row).toContainText("injected");
+  await expect(row).toContainText("job words x");
+});
+
+test("a page that is not a job says so on any site", async ({ context, openPanel }) => {
+  const url = "https://openrouter.ai/blog/new-docs";
+  const { tabId } = await openJobTab(context, url, "generic-article.html");
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, SEED);
+  await panel.reload();
+
+  await expect(panel.getByText("This page doesn't look like a job posting.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Use this job" })).toBeVisible();
+});
+
+test("a site Chrome hides from the extension shows the access notice, with the paste form", async ({
+  context,
+  openPanel,
+}) => {
+  const url = "https://careers.example.org/jobs/backend";
+  const { tabId } = await openJobTab(context, url, "generic-og-job.html");
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, SEED);
+  await panel.reload();
+
+  await expect(panel.getByText("Resume Tailor can't see this page yet.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Allow on all sites" })).toBeVisible();
+  await panel.getByLabel("Job title").fill("Backend Developer");
+  await panel.getByLabel("Company").fill("Brightway");
+  await panel.getByLabel("Job text").fill("Build REST APIs in TypeScript and Node.js. ".repeat(8));
+  await panel.getByRole("button", { name: "Use this job" }).click();
+  await expect(panel.getByText("Brightway")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Tailor" })).toBeVisible();
 });

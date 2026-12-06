@@ -92,10 +92,7 @@ describe("readJobFromTab", () => {
 
   it("says not-a-job without asking when no adapter knows the page", async () => {
     const d = deps([]);
-    const result = await readJobFromTab(
-      { id: 1, url: new URL("https://example.com/careers/1") },
-      d,
-    );
+    const result = await readJobFromTab({ id: 1, url: new URL("http://example.com/careers/1") }, d);
     expect(result).toMatchObject({ ok: false, code: "not-a-job" });
     expect(result.report.adapter).toBeNull();
     expect(d.askTab).not.toHaveBeenCalled();

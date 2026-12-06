@@ -6,13 +6,14 @@ import type { JobPosting } from "../../../src/model";
 import { readJobFromTab } from "../../../src/readJob";
 import { appendDebugEntry, getSettings } from "../../../src/storage";
 import type { Site } from "../../../src/sites/types";
-import type { ActiveTab } from "./useActiveJobTab";
+import type { ReadableTab } from "./useActiveJobTab";
 
 // The script WXT builds for each site; injecting it is how a tab opened before the install gets one.
 const SCRIPTS: Record<Site, ScriptPublicPath> = {
   linkedin: "/content-scripts/linkedin.js",
   greenhouse: "/content-scripts/greenhouse.js",
   lever: "/content-scripts/lever.js",
+  generic: "/content-scripts/generic.js",
 };
 
 export type ReadState =
@@ -21,7 +22,7 @@ export type ReadState =
   | { status: "failed"; code: ReadFailureCode; reason: string; at: Date };
 
 // attempt changes when the user asks to read again.
-export function useJobRead(tab: ActiveTab, attempt: number): ReadState {
+export function useJobRead(tab: ReadableTab, attempt: number): ReadState {
   const [state, setState] = useState<ReadState>({ status: "reading" });
 
   useEffect(() => {

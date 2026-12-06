@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { JobPosting, Resume } from "../../../src/model";
 import { useJobRead } from "../hooks/useJobRead";
-import type { ActiveTab } from "../hooks/useActiveJobTab";
+import type { ReadableTab } from "../hooks/useActiveJobTab";
 import { PasteJobForm } from "./PasteJobForm";
 import { ReadyJob, type ReadyControls } from "./ReadyJob";
 import { StateBadge } from "./StateBadge";
@@ -16,7 +16,7 @@ export function SiteReady({
   resumes,
   controls,
 }: {
-  tab: ActiveTab;
+  tab: ReadableTab;
   resumes: Resume[];
   controls: ReadyControls;
 }) {

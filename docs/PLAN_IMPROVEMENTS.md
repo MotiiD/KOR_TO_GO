@@ -81,7 +81,7 @@ CallTrace = {
 ReadReport = {
   kind: "read"; at: string; url: string;
   adapter: "linkedin" | "greenhouse" | "lever" | "generic" | null;
-  script: "answered" | "injected" | "missing" | "no-access";
+  script: "answered" | "injected" | "missing";
   waitedMs: number;
   probes: { name: string; found: number; chars: number }[];   // e.g. "#job-details" found 1, 5120 chars
   outcome: "read" | "empty" | "too-short" | "not-a-job";
@@ -284,16 +284,16 @@ Builds on phase 1 (the report). Builds: 2.5.
 
 Builds on phase 4 (the inject-and-retry path is reused; the report covers the generic adapter).
 
-- [ ] The manifest has `scripting` and `optional_host_permissions: ["https://*/*"]`; the three sites are still in `host_permissions` (a test reads the built manifest).
-- [ ] `access.ts` unit tests with a fake `browser.permissions`: `hasAllSitesAccess` reflects `contains`; `requestAllSitesAccess` calls `request` with the origin pattern; `revoke` calls `remove`.
-- [ ] `sites/generic.ts` unit tests on fictional fixture pages: one with JSON-LD, one with only `og:title`, an `h1` and a `main` element, one that is a plain article (gives `not-a-job`), one with a short description (gives `too-short`). `canonicalUrl` drops `utm_source`, `gh_src` and the fragment and keeps `?job=123`; two tracking variants of one URL give the same key.
-- [ ] `adapterFor` still returns the LinkedIn, Greenhouse and Lever adapters for their URLs, never the generic one (unit test); the generic one is last and matches https pages only.
-- [ ] `useActiveJobTab` returns `url: null` for a tab whose URL is hidden; the Job screen then shows `Resume Tailor can't see this page yet.` with the one Action button. e2e.
-- [ ] Settings shows "Read job pages on any site", its state and a `plain` "Allow on all sites" or "Stop allowing" button (e2e checks the state text with the permission call stubbed at the `access.ts` seam).
-- [ ] The generic script is built but registered on no page: the built manifest has no `content_scripts` entry for it (test over the manifest).
-- [ ] e2e: a generic fixture page served at a made-up company URL is read through injection. If Playwright can't grant the optional permission, this case is covered in unit tests and moves to the manual check below, and `STATUS.md` says so.
+- [x] The manifest has `scripting` and `optional_host_permissions: ["https://*/*"]`; the three sites are still in `host_permissions` (a test reads the built manifest).
+- [x] `access.ts` unit tests with a fake `browser.permissions`: `hasAllSitesAccess` reflects `contains`; `requestAllSitesAccess` calls `request` with the origin pattern; `revoke` calls `remove`.
+- [x] `sites/generic.ts` unit tests on fictional fixture pages: one with JSON-LD, one with only `og:title`, an `h1` and a `main` element, one that is a plain article (gives `not-a-job`), one with a short description (gives `too-short`). `canonicalUrl` drops `utm_source`, `gh_src` and the fragment and keeps `?job=123`; two tracking variants of one URL give the same key.
+- [x] `adapterFor` still returns the LinkedIn, Greenhouse and Lever adapters for their URLs, never the generic one (unit test); the generic one is last and matches https pages only.
+- [x] `useActiveJobTab` returns `url: null` for a tab whose URL is hidden; the Job screen then shows `Resume Tailor can't see this page yet.` with the one Action button. e2e.
+- [x] Settings shows "Read job pages on any site", its state and a `plain` "Allow on all sites" or "Stop allowing" button (e2e checks the state text with the permission call stubbed at the `access.ts` seam).
+- [x] The generic script is built but registered on no page: the built manifest has no `content_scripts` entry for it (test over the manifest).
+- [x] e2e: a generic fixture page is read through injection. Playwright can't click Chrome's permission dialog, so the page is served at `https://openrouter.ai/careers/...`, a host the extension can already see, which runs the same inject-and-read path without the optional permission. The grant itself is the manual check below.
 - [ ] Manual, by Matvey: in Chrome, click "Allow on all sites" and accept the dialog once; open two real careers pages that aren't on the three sites; read each, tailor one. Then "Stop allowing" and check the notice returns. Notes go into `docs/STATUS.md`.
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ### Phase 6: Resume import (item 1)
 

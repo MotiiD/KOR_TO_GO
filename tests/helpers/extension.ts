@@ -56,10 +56,11 @@ export async function openJobTab(
   await page.goto(url);
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
   const { origin, pathname } = new URL(url);
-  const tabId = await worker.evaluate(
-    async (pattern) => (await chrome.tabs.query({ url: pattern }))[0]?.id,
-    `${origin}${pathname}*`,
-  );
+  // A site the extension has no access to hides its address, so the url query finds nothing: the new tab is the active one.
+  const tabId = await worker.evaluate(async (pattern) => {
+    const byUrl = (await chrome.tabs.query({ url: pattern }))[0];
+    return byUrl?.id ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
+  }, `${origin}${pathname}*`);
   if (tabId === undefined) throw new Error(`No tab for ${url}`);
   return { page, tabId };
 }
