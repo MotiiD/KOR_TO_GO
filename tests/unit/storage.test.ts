@@ -196,6 +196,13 @@ describe("storage", () => {
       expect(log.at(-1)).toEqual(entry(10));
     });
 
+    it("keeps every entry when appends are not awaited one by one", async () => {
+      await Promise.all(Array.from({ length: 10 }, (_, i) => appendDebugEntry(entry(i))));
+      const log = await getDebugLog();
+      expect(log).toHaveLength(10);
+      expect(new Set(log.map((e) => e.kind === "read" && e.url)).size).toBe(10);
+    });
+
     it("clears and notifies watchers", async () => {
       const seen = vi.fn();
       const stop = watchDebugLog(seen);

@@ -69,8 +69,9 @@ All my data lives in the extension's `chrome.storage.local`:
 
 - **Base resumes:** one or more, structured as above.
 - **Profile:** name, email, phone, city, LinkedIn URL, the cities I'm willing to work in, and the relocation switch.
-- **Settings:** the API key, the two models and the resume file format.
+- **Settings:** the API key, the two models, the resume file format and the debug switch.
 - **History:** one record per job, with its final resume, score, cost and status.
+- **Debug log:** the latest 50 model calls and page reads, written only while the debug switch is on. It never holds the key or a request.
 
 Test fixtures in `tests/fixtures/` use a fictional person only. My real resumes and profile never go into the repo.
 

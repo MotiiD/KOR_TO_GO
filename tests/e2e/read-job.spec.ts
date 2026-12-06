@@ -166,6 +166,8 @@ test("Read again shows when it tried and why it failed, each time", async ({
   const first = (await failure.textContent())?.match(/at (\d\d:\d\d:\d\d)/)?.[1];
 
   await panel.getByRole("button", { name: "Read again" }).click();
+  // The old message is replaced while the page is read again, so the next one is a new answer.
+  await expect(panel.getByText("Reading job", { exact: true })).toBeVisible();
   await expect(failure).toContainText(/^Tried again at \d\d:\d\d:\d\d: /);
   await expect
     .poll(async () => (await failure.textContent())?.match(/at (\d\d:\d\d:\d\d)/)?.[1])

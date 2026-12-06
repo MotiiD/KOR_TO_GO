@@ -163,13 +163,21 @@ export async function saveRun(run: Run | null): Promise<void> {
   await write(runRecord, RunSchema.nullable().parse(run));
 }
 
-// Newest first and capped, so the log can't grow without end. Two writers can race and lose an entry, which a debug log tolerates.
+// Newest first and capped, so the log can't grow without end. Appends run one after another, because attempts that fail at once would
+// otherwise read the same log and overwrite each other. The background and the panel can still race, which a debug log tolerates.
 export const getDebugLog = () => read(debugLogRecord);
 export const watchDebugLog = (onChange: (log: DebugEntry[]) => void) =>
   watch(debugLogRecord, onChange);
-export async function appendDebugEntry(entry: DebugEntry): Promise<void> {
-  const log = await getDebugLog();
-  await write(debugLogRecord, [DebugEntrySchema.parse(entry), ...log].slice(0, DEBUG_LOG_MAX));
+
+let appends: Promise<unknown> = Promise.resolve();
+
+export function appendDebugEntry(entry: DebugEntry): Promise<void> {
+  const next = appends.then(async () => {
+    const log = await getDebugLog();
+    await write(debugLogRecord, [DebugEntrySchema.parse(entry), ...log].slice(0, DEBUG_LOG_MAX));
+  });
+  appends = next.catch(() => undefined);
+  return next;
 }
 export async function clearDebugLog(): Promise<void> {
   await write(debugLogRecord, []);

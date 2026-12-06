@@ -10,7 +10,8 @@ export function traceSink(
 ): ((trace: CallTrace) => void) | undefined {
   if (!settings.debug) return undefined;
   return (trace) => {
-    void append(trace);
+    // A failed write must never break the call that is being logged.
+    append(trace).catch(() => undefined);
   };
 }
 

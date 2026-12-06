@@ -123,3 +123,29 @@ test("Settings shows that reading any site is not allowed yet, with the button t
   await expect(panel.getByRole("button", { name: "Allow on all sites" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Stop allowing" })).toHaveCount(0);
 });
+
+test("with access allowed, Settings says so and Stop allowing removes the permission", async ({
+  context,
+  openPanel,
+}) => {
+  // Chrome's own permission dialog can't be clicked from a test, so the three permission calls are replaced in the panel page.
+  await context.addInitScript(() => {
+    if (location.protocol !== "chrome-extension:") return;
+    const calls: unknown[] = [];
+    Object.defineProperty(window, "permissionCalls", { value: calls });
+    chrome.permissions.contains = () => Promise.resolve(true);
+    chrome.permissions.remove = (query) => {
+      calls.push(query);
+      return Promise.resolve(true);
+    };
+  });
+  const panel = await openPanel();
+  await panel.getByRole("tab", { name: "Settings" }).click();
+
+  await expect(panel.getByText(/^Allowed\./)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Allow on all sites" })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Stop allowing" }).click();
+  await expect
+    .poll(() => panel.evaluate(() => JSON.stringify(Reflect.get(window, "permissionCalls"))))
+    .toBe(JSON.stringify([{ origins: ["https://*/*"] }]));
+});

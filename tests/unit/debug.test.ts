@@ -44,6 +44,19 @@ describe("traceSink", () => {
   });
 });
 
+describe("traceSink when the log can't be written", () => {
+  it("swallows the failure, so the call being logged is not affected", async () => {
+    const append = vi.fn(() => Promise.reject(new Error("storage is full")));
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    traceSink(makeSettings({ debug: true }), append)?.(CALL);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    process.off("unhandledRejection", unhandled);
+    expect(append).toHaveBeenCalledOnce();
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+});
+
 describe("debugReport", () => {
   it("describes a call with its time, tokens, reasoning and cost", () => {
     expect(callLine(CALL)).toBe(

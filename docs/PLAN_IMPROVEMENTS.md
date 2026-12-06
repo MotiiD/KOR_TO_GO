@@ -29,7 +29,7 @@ Reading the code against your five problems gives these causes. They are finding
 ```
 src/
   config.ts          + DEBUG_LOG_MAX (50), DEBUG_REPLY_CHARS (3000), READ_WAIT_MS (4000),
-                       REASONING_EFFORT ("low"), IMPORT_MAX_CHARS, ANY_SITE_ORIGINS, model suggestions limit
+                       REASONING_EFFORT ("minimal"), IMPORT_MAX_CHARS, ANY_SITE_ORIGINS, model suggestions limit
   model.ts           + Settings.debug, CallTrace, ReadReport, DebugEntry, ResumeImportSchema,
                        lenient ScoreReplySchema, slimmer TailorReplySchema, Site "generic"
   llm/openrouter.ts  + onCall trace, JSON extraction, finish_reason, retry feedback,
@@ -38,7 +38,7 @@ src/
   messages.ts        ReadJobReply failure carries a code and a ReadReport
   readJob.ts         new: readJobFromTab(): ask the tab, inject the script if it isn't there, retry once
   access.ts          new: hasAllSitesAccess(), requestAllSitesAccess(), revokeAllSitesAccess()
-  debugReport.ts     new: the plain-text report the Debug tab copies
+  debug.ts           new: the trace sink and the plain-text report the Debug tab copies
   importResume.ts    new: text -> draft Resume via one LLM call, ids and number check in code
   resumeSource.ts    new: File | pasted text -> plain text (PDF, DOCX, txt)
   sites/generic.ts   new: the adapter for any other https page
@@ -90,7 +90,7 @@ ReadReport = {
 
 - **What is never recorded:** the API key, the request body (it holds the whole resume and the job), headers. A unit test serializes every trace the client can produce and asserts that neither the key nor a string from the resume appears. This is rule 10 in the updated SPEC, and standard 14: code, not a promise.
 - **What a `ReadReport` holds:** counts and lengths, never page text. Why: Matvey will paste it to a coding agent to fix a LinkedIn selector, and a signed-in LinkedIn page contains his personal data, which must not reach the repo or a fixture. Class names and counts are enough to write a fictional fixture by hand.
-- **The Debug tab** exists only while the switch is on: a table of the latest calls (time, purpose, model, attempt, ms, tokens, cost, outcome), a table of the latest page reads, "Copy report" (plain text from `debugReport.ts`, ready to paste into a chat), and "Clear log".
+- **The Debug tab** exists only while the switch is on: a table of the latest calls (time, purpose, model, attempt, ms, tokens, cost, outcome), a table of the latest page reads, "Copy report" (plain text from `debug.ts`, ready to paste into a chat), and "Clear log".
 - **Round timing:** the Job screen shows `Round 3 of 5: 74/100 · 31 s` when debug is on. Why only then: BRAND's tone is short, and seconds are for finding problems.
 - **Who writes:** the background writes call traces (it runs the loop), the panel writes read reports (it receives them). Two contexts doing read-modify-write on the same record can lose an entry in a race. For a debug log that is acceptable, and the plan says so instead of adding a lock.
 
@@ -223,7 +223,7 @@ The `report` is always present so the Debug tab can show a successful read too. 
 
 ### Phase 1: Debug mode and timing (item 5; the tool for 2, 3 and 4)
 
-Builds: `Settings.debug`, `CallTrace` and `ReadReport` types, `opts.onCall` in `chatJson`, the `debugLog` storage record, the Debug tab, `debugReport.ts`, timing in `live.ts`.
+Builds: `Settings.debug`, `CallTrace` and `ReadReport` types, `opts.onCall` in `chatJson`, the `debugLog` storage record, the Debug tab, `debug.ts`, timing in `live.ts`.
 
 - [x] `SettingsSchema` parses stored settings without `debug` as `debug: false`; a model test covers it.
 - [x] `chatJson` calls `onCall` once per attempt. Unit tests with the stub cover each outcome: `ok`, `http-error` (401, 402, 500), `timeout`, `network`, `bad-json`, `bad-format`, `truncated` (stub reply with `finish_reason: "length"`). Each trace has `ms`, `status`, tokens (null when the response has none) and `costUsd`.
@@ -231,7 +231,7 @@ Builds: `Settings.debug`, `CallTrace` and `ReadReport` types, `opts.onCall` in `
 - [x] `reply` is cut to `DEBUG_REPLY_CHARS`.
 - [x] Storage: `appendDebugEntry` puts the newest first and keeps 50 (unit test appends 60); `clearDebugLog` empties it; `watchDebugLog` fires.
 - [x] With the switch off the background writes nothing (runner test with a fake); with it on, a run writes one trace per attempt.
-- [x] Debug tab: hidden when off, shown when on (e2e). Lists the calls of a stubbed run with model, ms, tokens, cost and outcome. "Clear log" empties it. "Copy report" shows `Copied`; the text builder `debugReport.ts` is unit-tested and its output contains no key.
+- [x] Debug tab: hidden when off, shown when on (e2e). Lists the calls of a stubbed run with model, ms, tokens, cost and outcome. "Clear log" empties it. "Copy report" shows `Copied`; the text builder `debug.ts` is unit-tested and its output contains no key.
 - [x] The Job screen shows seconds per round only with debug on (e2e both ways).
 - [x] `npm run live` prints for every call: purpose, model, attempt, seconds, tokens in and out (and reasoning), cost. Check by running it against a stub in a unit test of the formatter, and once for real (see next item).
 - [ ] Matvey runs `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` once with the current defaults. The numbers go into `docs/STATUS.md` under "Speed baseline" with the date. This is the "before".
@@ -311,9 +311,9 @@ Independent of 4 and 5; it needs phase 1 only for the trace. It can swap places 
 
 ### Last step
 
-- [ ] The whole branch is reviewed against `build/tailor` by a fresh subagent against `docs/CODE_STANDARDS.md` and the updated `docs/SPEC.md`; everything it would block is fixed; findings and changes are reported.
-- [ ] `docs/STATUS.md` has the speed numbers, the model comparison, the new known limits and the manual checks still waiting; `README.md` mentions the debug switch and the one-time "Allow on all sites".
-- [ ] `npm run check` passes
+- [x] The whole branch is reviewed against `build/tailor` by a fresh subagent against `docs/CODE_STANDARDS.md` and the updated `docs/SPEC.md`; everything it would block is fixed; findings and changes are reported.
+- [x] `docs/STATUS.md` has the speed numbers, the model comparison, the new known limits and the manual checks still waiting; `README.md` mentions the debug switch and the one-time "Allow on all sites".
+- [x] `npm run check` passes
 
 ## 4. End-to-end tests
 
