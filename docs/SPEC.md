@@ -20,7 +20,7 @@ What goes wrong:
 
 We want Resume Tailor to tailor my resume to each job the way a careful career coach would: honestly, using only what I've really done, but saying it in the job's language. For each job it should:
 
-1. **Read the job.** On a LinkedIn, Greenhouse or Lever job page, read the job title, company, location and full description. If the page can't be read, say so and let me paste the job text.
+1. **Read the job.** On a LinkedIn, Greenhouse or Lever job page, read the job title, company, location and full description. On any other careers page, read it as well as it can be read. If the page can't be read, say so and let me paste the job text.
 2. **Pick a base resume.** Choose the one of my base resumes that best matches the job, show which one and why in one line, and let me switch to another before it starts.
 3. **Tailor it.** The tailor model rewrites the resume for this job: the headline title, the summary, the wording and order of bullets, the order of skills, and the city (by the city rule below).
 4. **Score it.** A different model, the scorer, acts as an HR/ATS screening bot. It sees only the job and the tailored resume, as a real screener would. It returns a score from 0 to 100 and a list of what to change to raise it without lying.
@@ -46,8 +46,8 @@ The "team" is me. Everything is in a Chrome side panel that stays open next to t
 - **Live progress:** each round as it happens: `Round 3 of 5: tailoring`, then `Round 3 of 5: 74/100`, with the cost so far.
 - **Run states**, each with a clear label: Reading job, Ready, Tailoring, Scoring, Target reached, Best of 5 rounds, Cost limit reached, Needs your approval, File ready, Failed.
 - **Result:** the best version side by side with the base, the changes highlighted, the flags to approve or remove, the score, the remaining gaps and the total cost.
-- **Resumes:** a form to create and edit base resumes: contact details, headline title, city, summary, experience (employer, title, dates, bullets), skills and education.
-- **Profile and settings:** my OpenRouter API key, the tailor and scorer models, the resume file format (DOCX by default, or PDF), the cities I'm willing to work in, and whether I'm open to relocation.
+- **Resumes:** a form to create and edit base resumes: contact details, headline title, city, summary, experience (employer, title, dates, bullets), skills and education. I can also create a base resume by importing a PDF, a DOCX or pasted text. The imported resume is a draft: nothing is saved until I have checked it and pressed Save.
+- **Profile and settings:** my OpenRouter API key, the tailor and scorer models, the resume file format (DOCX by default, or PDF), the cities I'm willing to work in, whether I'm open to relocation, and a debug switch, off by default.
 - **History:** one row per job: company, job title, date, final score, resume used, cost and status (tailored, applied, rejected). I set applied and rejected myself.
 
 ## Rules
@@ -60,6 +60,8 @@ The "team" is me. Everything is in a Chrome side panel that stays open next to t
 6. **The headline may change.** The headline title at the top of the resume may change to match the job title, since it states the role I'm applying for, not a past job.
 7. **The key stays local.** My OpenRouter API key is kept only in `chrome.storage.local`. The system must never sync it, log it or send it anywhere except OpenRouter.
 8. **Different models.** The tailor and the scorer must be different models. Settings must refuse to save the same model for both.
+9. **Imports are checked by me.** An imported resume is never saved or used until I press Save. Every number in it must appear in the file; the ones that don't are listed for me.
+10. **The log never holds the key.** The debug log never holds the API key, and stays in `chrome.storage.local`.
 
 ## Our records
 
@@ -75,10 +77,8 @@ Test fixtures in `tests/fixtures/` use a fictional person only. My real resumes 
 ## Not for now
 
 - **Autofill.** It comes in the next build (`docs/AUTOFILL.md`). What is already decided for it: it fills the standard fields from my profile and attaches the resume file, drafts free-text answers with the LLM and highlights them for me to check, and never clicks Submit.
-- Job sites other than LinkedIn, Greenhouse and Lever.
 - Submitting applications automatically.
 - Languages other than English, and right-to-left resumes.
 - Any output other than DOCX and PDF.
-- Importing a resume from PDF, DOCX or plain text.
 - Accounts, a server, or syncing between devices.
 - Browsers other than Chrome.
