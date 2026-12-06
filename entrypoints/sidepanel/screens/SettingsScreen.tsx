@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DEFAULT_SCORER_MODEL, DEFAULT_TAILOR_MODEL } from "../../../src/config";
-import { splitLines } from "../../../src/format";
+import { formatModelPrice, splitLines } from "../../../src/format";
+import type { ModelInfo } from "../../../src/llm/openrouter";
 import { OutputFormatSchema, type Profile, type Settings } from "../../../src/model";
 import {
   getProfile,
@@ -11,13 +12,22 @@ import {
   watchSettings,
 } from "../../../src/storage";
 import { Field } from "../components/Field";
+import { useModels } from "../hooks/useModels";
 import { useStored } from "../hooks/useStored";
+
+// A warning only: OpenRouter adds models often, and a typed id may be new.
+function unknownModels(models: ModelInfo[], settings: Settings): string[] {
+  if (models.length === 0) return [];
+  const known = new Set(models.map((m) => m.id));
+  return [settings.tailorModel, settings.scorerModel].filter((id) => !known.has(id));
+}
 
 function SettingsForm({ profile, settings }: { profile: Profile; settings: Settings }) {
   const [profileDraft, setProfileDraft] = useState(profile);
   const [citiesText, setCitiesText] = useState(profile.willingCities.join("\n"));
   const [settingsDraft, setSettingsDraft] = useState(settings);
   const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
+  const models = useModels();
 
   const updateProfile = (patch: Partial<Profile>) => {
     setProfileDraft((current) => ({ ...current, ...patch }));
@@ -30,7 +40,14 @@ function SettingsForm({ profile, settings }: { profile: Profile; settings: Setti
     try {
       await saveSettings(settingsDraft);
       await saveProfile({ ...profileDraft, willingCities: splitLines(citiesText) });
-      setMessage({ kind: "saved", text: "Saved" });
+      const unknown = unknownModels(models, settingsDraft);
+      setMessage({
+        kind: "saved",
+        text:
+          unknown.length === 0
+            ? "Saved"
+            : `Saved. Not in OpenRouter's list of models with structured output: ${unknown.join(", ")}`,
+      });
     } catch (e) {
       setMessage({ kind: "error", text: e instanceof Error ? e.message : String(e) });
     }
@@ -126,6 +143,7 @@ function SettingsForm({ profile, settings }: { profile: Profile; settings: Setti
       <Field
         label="Tailor model"
         value={settingsDraft.tailorModel}
+        list="model-options"
         hint={`Default: ${DEFAULT_TAILOR_MODEL}`}
         onChange={(tailorModel) => {
           updateSettings({ tailorModel });
@@ -134,12 +152,34 @@ function SettingsForm({ profile, settings }: { profile: Profile; settings: Setti
       <Field
         label="Scorer model"
         value={settingsDraft.scorerModel}
+        list="model-options"
         hint={`Default: ${DEFAULT_SCORER_MODEL}`}
         onChange={(scorerModel) => {
           updateSettings({ scorerModel });
         }}
       />
 
+      <datalist id="model-options">
+        {models.map((model) => (
+          <option key={model.id} value={model.id}>
+            {formatModelPrice(model.promptPerMillion, model.completionPerMillion)}
+          </option>
+        ))}
+      </datalist>
+      <div className="row">
+        <button
+          type="button"
+          className="plain"
+          onClick={() => {
+            updateSettings({
+              tailorModel: DEFAULT_TAILOR_MODEL,
+              scorerModel: DEFAULT_SCORER_MODEL,
+            });
+          }}
+        >
+          Use recommended models
+        </button>
+      </div>
       <label className="row">
         <input
           type="checkbox"

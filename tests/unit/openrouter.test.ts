@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { CALL_TIMEOUT_MS, DEBUG_REPLY_CHARS, REASONING_EFFORT } from "../../src/config";
-import { chatJson, LlmError } from "../../src/llm/openrouter";
+import { chatJson, listModels, LlmError } from "../../src/llm/openrouter";
 import { ScoreReplySchema, TailorReplySchema, type CallTrace } from "../../src/model";
 import { createLlmStub, messagesOf, type StubCall, type StubStep } from "../helpers/llmStub";
 
@@ -476,3 +478,38 @@ function expectStrict(node: unknown): void {
   }
   Object.values(object.data).forEach(expectStrict);
 }
+
+describe("listModels", () => {
+  const fixture: unknown = JSON.parse(
+    readFileSync(path.resolve("tests", "fixtures", "openrouter-models.json"), "utf8"),
+  );
+  const respond = (body: unknown, status = 200): typeof fetch =>
+    vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
+
+  it("keeps models with structured output and a fixed price, sorted, priced per million", async () => {
+    const models = await listModels(respond(fixture));
+    expect(models.map((m) => m.id)).toEqual([
+      "anthropic/claude-haiku-5.5",
+      "google/gemini-2.5-flash",
+      "openai/gpt-4.1-mini",
+    ]);
+    const haiku = models[0];
+    expect(haiku?.promptPerMillion).toBeCloseTo(0.1);
+    expect(haiku?.completionPerMillion).toBeCloseTo(0.5);
+  });
+
+  it("asks the OpenRouter models url without a key", async () => {
+    const fetchFn = respond(fixture);
+    await listModels(fetchFn);
+    const [url, init] = vi.mocked(fetchFn).mock.calls[0] ?? [];
+    expect(url).toBe("https://openrouter.ai/api/v1/models");
+    expect(new Headers(init?.headers).get("Authorization")).toBeNull();
+  });
+
+  it("throws one plain error for an HTTP error, a network error and a wrong shape", async () => {
+    const offline: typeof fetch = () => Promise.reject(new TypeError("offline"));
+    for (const fetchFn of [respond({}, 500), offline, respond({ wrong: true })]) {
+      await expect(listModels(fetchFn)).rejects.toThrow("Could not load the model list");
+    }
+  });
+});

@@ -257,13 +257,13 @@ Builds on phase 1 (the trace shows whether each fix worked). Builds: 2.3 and 2.4
 
 Builds on phase 2 (reasoning and structured-output requests must already be right for a model comparison to be fair).
 
-- [ ] `listModels()` parses a recorded `/models` fixture (`tests/fixtures/openrouter-models.json`, trimmed, no secrets) and keeps only models whose `supported_parameters` include `structured_outputs`. A price formatter returns `$0.10 in / $0.50 out per 1M tokens`. Unit tests.
-- [ ] Settings model fields offer the list as a `<datalist>`. e2e with the `/models` route stubbed: the options appear with prices.
-- [ ] e2e with the `/models` route failing: the fields still accept typed ids and Save works.
-- [ ] Saving an id that isn't in a loaded list shows a warning and saves. Saving equal models is still refused (existing test).
-- [ ] "Use recommended models" sets both fields to the `config.ts` defaults (e2e). The defaults still differ from each other (a unit test over the config).
+- [x] `listModels()` parses a recorded `/models` fixture (`tests/fixtures/openrouter-models.json`, trimmed, no secrets) and keeps only models whose `supported_parameters` include `structured_outputs`. A price formatter returns `$0.10 in / $0.50 out per 1M tokens`. Unit tests.
+- [x] Settings model fields offer the list as a `<datalist>`. e2e with the `/models` route stubbed: the options appear with prices.
+- [x] e2e with the `/models` route failing: the fields still accept typed ids and Save works.
+- [x] Saving an id that isn't in a loaded list shows a warning and saves. Saving equal models is still refused (existing test).
+- [x] "Use recommended models" sets both fields to the `config.ts` defaults (e2e). The defaults still differ from each other (a unit test over the config).
 - [ ] Live comparison, at most 3 runs on one fixture: the current defaults, Haiku 5.5 with Luna, Sonnet 5.5 with Luna. A table with seconds, rounds, final score, cost and any failure goes into `docs/STATUS.md`. Matvey chooses; the defaults in `config.ts` change to his choice (or stay), and the change is noted in `docs/TECH_STACK.md`.
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ### Phase 4: Reading pages reliably, LinkedIn first (item 4)
 

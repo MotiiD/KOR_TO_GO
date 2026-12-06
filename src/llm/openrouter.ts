@@ -313,3 +313,49 @@ export async function chatJson<T>(req: ChatRequest<T>, opts: ChatOptions): Promi
   }
   throw new LlmError(lastMessage, costUsd, attempts);
 }
+
+export interface ModelInfo {
+  id: string;
+  // US dollars per one million tokens.
+  promptPerMillion: number;
+  completionPerMillion: number;
+}
+
+const ModelListSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      pricing: z.object({ prompt: z.string(), completion: z.string() }),
+      supported_parameters: z.array(z.string()).nullish(),
+    }),
+  ),
+});
+
+// Both calls need structured output, so only models that support it are offered. The list needs no key.
+export async function listModels(fetchFn: typeof fetch = fetch): Promise<ModelInfo[]> {
+  const failure = new Error("Could not load the model list");
+  let body: unknown;
+  try {
+    const response = await fetchFn(`${BASE_URL}/models`, {
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    });
+    if (!response.ok) throw failure;
+    body = await response.json();
+  } catch {
+    throw failure;
+  }
+  const parsed = ModelListSchema.safeParse(body);
+  if (!parsed.success) throw failure;
+  return (
+    parsed.data.data
+      .filter((model) => model.supported_parameters?.includes("structured_outputs"))
+      .map((model) => ({
+        id: model.id,
+        promptPerMillion: Number(model.pricing.prompt) * 1_000_000,
+        completionPerMillion: Number(model.pricing.completion) * 1_000_000,
+      }))
+      // Routers such as openrouter/auto have no fixed price (-1), so they can't be priced here.
+      .filter((model) => model.promptPerMillion >= 0 && model.completionPerMillion >= 0)
+      .sort((a, b) => a.id.localeCompare(b.id))
+  );
+}

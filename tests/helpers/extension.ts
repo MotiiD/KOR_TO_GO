@@ -7,6 +7,7 @@ import type { LlmStub } from "./llmStub";
 
 const EXTENSION_PATH = path.resolve(".output", "chrome-mv3");
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const MODELS_URL = "https://openrouter.ai/api/v1/models";
 
 interface Fixtures {
   context: BrowserContext;
@@ -21,6 +22,8 @@ export const test = base.extend<Fixtures>({
       channel: "chromium",
       args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
     });
+    // The model list is public and not a model call, but tests still never touch the network.
+    await routeModelList(context, "ok");
     await use(context);
     await context.close();
     rmSync(userDataDir, { recursive: true, force: true });
@@ -80,4 +83,14 @@ export async function routeLlm(context: BrowserContext, stub: LlmStub, delayMs =
       body: JSON.stringify(result.body),
     });
   });
+}
+
+// "ok" serves the saved list; "down" makes the request fail. A later call replaces the earlier one.
+export async function routeModelList(context: BrowserContext, mode: "ok" | "down"): Promise<void> {
+  const body = readFileSync(path.resolve("tests", "fixtures", "openrouter-models.json"), "utf8");
+  await context.route(MODELS_URL, (route) =>
+    mode === "ok"
+      ? route.fulfill({ contentType: "application/json", body })
+      : route.abort("connectionrefused"),
+  );
 }

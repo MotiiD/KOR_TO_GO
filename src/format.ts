@@ -13,6 +13,11 @@ export function formatCost(usd: number): string {
   return `$${usd.toFixed(3)}`;
 }
 
+export function formatModelPrice(promptPerMillion: number, completionPerMillion: number): string {
+  const dollars = (usd: number) => `$${usd.toFixed(2)}`;
+  return `${dollars(promptPerMillion)} in / ${dollars(completionPerMillion)} out per 1M tokens`;
+}
+
 export function formatSeconds(ms: number): string {
   const seconds = ms / 1000;
   return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`;

@@ -1,4 +1,4 @@
-import { expect, readStorage, test } from "../helpers/extension";
+import { expect, readStorage, routeModelList, test } from "../helpers/extension";
 
 test("the same model for both is refused and nothing is saved", async ({ openPanel }) => {
   const panel = await openPanel();
@@ -33,7 +33,8 @@ test("settings and profile persist after a reload and never reach storage.sync",
   await panel.getByLabel("Resume file format").selectOption("pdf");
   await panel.getByLabel("Tailor model").fill("tailor/model");
   await panel.getByRole("button", { name: "Save" }).click();
-  await expect(panel.getByRole("status")).toHaveText("Saved");
+  // "tailor/model" is not in the saved model list, so the save carries a warning.
+  await expect(panel.getByRole("status")).toHaveText(/^Saved/);
 
   await panel.reload();
   await panel.getByRole("tab", { name: "Settings" }).click();
@@ -46,4 +47,68 @@ test("settings and profile persist after a reload and never reach storage.sync",
 
   expect(await readStorage(panel, "sync")).toEqual({});
   expect(consoleLines.join("\n")).not.toContain("sk-or-test-key");
+});
+
+test("the model fields suggest models that support structured output, with prices", async ({
+  openPanel,
+}) => {
+  const panel = await openPanel();
+  await panel.getByRole("tab", { name: "Settings" }).click();
+
+  const options = panel.locator("#model-options option");
+  await expect(options).toHaveCount(3);
+  await expect(options.first()).toHaveAttribute("value", "anthropic/claude-haiku-5.5");
+  await expect(options.first()).toHaveText("$0.10 in / $0.50 out per 1M tokens");
+  await expect(
+    panel.locator('#model-options option[value="example/no-structured-output"]'),
+  ).toHaveCount(0);
+  await expect(panel.getByLabel("Tailor model")).toHaveAttribute("list", "model-options");
+});
+
+test("a model that is not in the list still saves, with a warning", async ({ openPanel }) => {
+  const panel = await openPanel();
+  await panel.getByRole("tab", { name: "Settings" }).click();
+  await expect(panel.locator("#model-options option")).toHaveCount(3);
+
+  await panel.getByLabel("Tailor model").fill("brand-new/model");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByRole("status")).toHaveText(
+    "Saved. Not in OpenRouter's list of models with structured output: brand-new/model",
+  );
+  expect(await readStorage(panel, "local")).toMatchObject({
+    settings: { tailorModel: "brand-new/model" },
+  });
+});
+
+test("when the model list can't be loaded the fields are plain inputs, Save works and the next visit retries", async ({
+  context,
+  openPanel,
+}) => {
+  await routeModelList(context, "down");
+  const failed = context.waitForEvent("requestfailed", {
+    predicate: (request) => request.url().endsWith("/api/v1/models"),
+  });
+  const panel = await openPanel();
+  await panel.getByRole("tab", { name: "Settings" }).click();
+  await failed;
+
+  await expect(panel.locator("#model-options option")).toHaveCount(0);
+  await panel.getByLabel("Tailor model").fill("typed/model");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByRole("status")).toHaveText("Saved");
+
+  await routeModelList(context, "ok");
+  await panel.getByRole("tab", { name: "Job" }).click();
+  await panel.getByRole("tab", { name: "Settings" }).click();
+  await expect(panel.locator("#model-options option")).toHaveCount(3);
+});
+test("Use recommended models puts both defaults back", async ({ openPanel }) => {
+  const panel = await openPanel();
+  await panel.getByRole("tab", { name: "Settings" }).click();
+  await panel.getByLabel("Tailor model").fill("tailor/model");
+  await panel.getByLabel("Scorer model").fill("scorer/model");
+
+  await panel.getByRole("button", { name: "Use recommended models" }).click();
+  await expect(panel.getByLabel("Tailor model")).toHaveValue("openai/gpt-4.1-mini");
+  await expect(panel.getByLabel("Scorer model")).toHaveValue("google/gemini-2.5-flash");
 });

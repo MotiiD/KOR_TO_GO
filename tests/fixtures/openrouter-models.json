@@ -1,0 +1,39 @@
+{
+  "data": [
+    {
+      "id": "anthropic/claude-haiku-5.5",
+      "name": "Claude Haiku 5.5",
+      "pricing": { "prompt": "0.0000001", "completion": "0.0000005" },
+      "supported_parameters": ["reasoning", "response_format", "structured_outputs"]
+    },
+    {
+      "id": "openai/gpt-4.1-mini",
+      "name": "GPT-4.1 Mini",
+      "pricing": { "prompt": "0.0000004", "completion": "0.0000016" },
+      "supported_parameters": ["response_format", "structured_outputs"]
+    },
+    {
+      "id": "google/gemini-2.5-flash",
+      "name": "Gemini 2.5 Flash",
+      "pricing": { "prompt": "0.0000003", "completion": "0.0000025" },
+      "supported_parameters": ["reasoning", "response_format", "structured_outputs"]
+    },
+    {
+      "id": "example/no-structured-output",
+      "name": "No structured output",
+      "pricing": { "prompt": "0.000001", "completion": "0.000002" },
+      "supported_parameters": ["temperature"]
+    },
+    {
+      "id": "example/no-parameters-listed",
+      "name": "No parameters listed",
+      "pricing": { "prompt": "0.000001", "completion": "0.000002" }
+    },
+    {
+      "id": "openrouter/variable-price",
+      "name": "Variable price",
+      "pricing": { "prompt": "-1", "completion": "-1" },
+      "supported_parameters": ["structured_outputs"]
+    }
+  ]
+}

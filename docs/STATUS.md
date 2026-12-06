@@ -57,6 +57,20 @@ Decisions 1 to 4 in `docs/PLAN.md` section 10 were settled. Decisions 5 to 10 we
 
 - Phase 2, replies that parse and faster calls: built, waiting only for the live before/after numbers. The scorer accepts a score off the scale (rounded and clamped to 0 to 100) and extra suggestions (cut to 8); the client finds JSON inside a code fence or a sentence, reports a cut-off reply as The model ran out of tokens before it finished (limit 2000), tells the model on a retry why its last reply was rejected, asks only for providers that support the schema (provider.require_parameters) and sends easoning.effort = minimal. The tailor reply no longer carries employers, titles, dates or education, so rule 2 holds by construction. SCORER_MAX_TOKENS is 2000.
 
+- Phase 3, choosing models: built, waiting only for Matvey's live comparison. Settings offers the models that support structured output (from OpenRouter's public list) with their prices in the two model fields, warns when a typed id isn't in the list, falls back to plain inputs when the list can't be loaded, and has a Use recommended models button. The defaults in src/config.ts are unchanged until the comparison is done.
+
 ## Speed baseline
 
 Waiting for Matvey: run `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` once with the current defaults (needs `OPENROUTER_API_KEY` in `.env`) and paste the per-call lines here with the date. This is the "before" for phases 2 and 3.
+
+## Model comparison
+
+Waiting for Matvey, at most 3 live runs on one fixture (each is capped at $0.10 by the loop). In PowerShell:
+
+```powershell
+$env:TAILOR_MODEL = "openai/gpt-4.1-mini";        $env:SCORER_MODEL = "google/gemini-2.5-flash"; npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json
+$env:TAILOR_MODEL = "anthropic/claude-haiku-5.5"; $env:SCORER_MODEL = "openai/gpt-5.6-luna";     npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json
+$env:TAILOR_MODEL = "anthropic/claude-sonnet-5.5"; $env:SCORER_MODEL = "openai/gpt-5.6-luna";    npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json
+```
+
+Paste the per-call lines and the final score and cost for each pair into this section, then say which pair to make the default. The first pair is also the "before" numbers for the speed baseline above.

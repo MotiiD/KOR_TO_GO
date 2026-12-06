@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { formatCost, formatDate, formatSeconds, scoreTone, splitLines } from "../../src/format";
+import {
+  formatCost,
+  formatDate,
+  formatModelPrice,
+  formatSeconds,
+  scoreTone,
+  splitLines,
+} from "../../src/format";
 
 describe("format", () => {
   it("formats cost with 3 decimals", () => {
     expect(formatCost(0.0344)).toBe("$0.034");
     expect(formatCost(0)).toBe("$0.000");
+  });
+
+  it("formats a model price per million tokens", () => {
+    expect(formatModelPrice(0.1, 0.5)).toBe("$0.10 in / $0.50 out per 1M tokens");
+    expect(formatModelPrice(2, 10)).toBe("$2.00 in / $10.00 out per 1M tokens");
   });
 
   it("formats durations in seconds", () => {

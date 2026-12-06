@@ -6,6 +6,8 @@ interface FieldProps {
   multiline?: boolean;
   type?: "text" | "password";
   hint?: string;
+  // The id of a <datalist> that offers suggestions; any other value can still be typed.
+  list?: string;
 }
 
 export function Field({
@@ -16,6 +18,7 @@ export function Field({
   multiline,
   type = "text",
   hint,
+  list,
 }: FieldProps) {
   return (
     <div className="stack">
@@ -33,6 +36,7 @@ export function Field({
             type={type}
             value={value}
             autoComplete="off"
+            list={list}
             onChange={(e) => {
               onChange(e.target.value);
             }}
