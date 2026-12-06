@@ -11,6 +11,7 @@ const engineFiles = [
   "src/honesty.ts",
   "src/city.ts",
   "src/loop.ts",
+  "src/importResume.ts",
 ];
 
 export default tseslint.config(

@@ -191,6 +191,31 @@ export const ScoreReplySchema = z.object({
     .transform((list) => list.slice(0, MAX_SUGGESTIONS)),
 });
 export type ScoreReply = z.infer<typeof ScoreReplySchema>;
+// What the model reads out of a resume file. Ids are made in code, and leftOut holds what the resume model has no place for.
+export const ResumeImportSchema = z.object({
+  contact: ContactSchema,
+  headline: z.string().describe("The role the person applies for, as written at the top"),
+  city: z.string(),
+  summary: z.string(),
+  experience: z.array(
+    z.object({
+      employer: z.string(),
+      title: z.string(),
+      start: z.string(),
+      end: z.string().describe("As written, for example Present"),
+      bullets: z.array(z.string()),
+    }),
+  ),
+  skills: z.array(z.string()),
+  education: z.array(
+    z.object({ school: z.string(), degree: z.string(), start: z.string(), end: z.string() }),
+  ),
+  leftOut: z
+    .array(z.string())
+    .describe("Text that has no place above, such as projects or languages, copied as written"),
+});
+export type ResumeImport = z.infer<typeof ResumeImportSchema>;
+
 export const emptyProfile: Profile = {
   fullName: "",
   email: "",

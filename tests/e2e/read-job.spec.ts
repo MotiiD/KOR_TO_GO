@@ -229,9 +229,9 @@ test("a page on any other site is read by the generic script, injected when the 
   // openrouter.ai is a site the extension can already see, so this runs without the optional permission.
   const url = "https://openrouter.ai/careers/backend-developer";
   const { tabId } = await openJobTab(context, url, "generic-og-job.html");
+  // Seeded before the panel for this tab opens, so the very first read is the one the log records.
+  await seedStorage(await openPanel(), { ...SEED, settings: makeSettings({ debug: true }) });
   const panel = await openPanel(tabId);
-  await seedStorage(panel, { ...SEED, settings: makeSettings({ debug: true }) });
-  await panel.reload();
 
   await expect(panel.getByText("Backend Developer", { exact: true })).toBeVisible();
   await expect(panel.getByText("Brightway \u00b7 Amsterdam, Netherlands")).toBeVisible();

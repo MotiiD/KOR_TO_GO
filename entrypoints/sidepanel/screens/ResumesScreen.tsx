@@ -8,6 +8,8 @@ import {
   watchProfile,
   watchResumes,
 } from "../../../src/storage";
+import { ImportNotice } from "../components/ImportNotice";
+import { ImportResume, type ImportDraft } from "../components/ImportResume";
 import { ResumeForm } from "../components/ResumeForm";
 import { useStored } from "../hooks/useStored";
 
@@ -34,6 +36,9 @@ export function ResumesScreen() {
   const { value: resumes, error: resumesError } = useStored(getResumes, watchResumes);
   const { value: profile, error: profileError } = useStored(getProfile, watchProfile);
   const [editing, setEditing] = useState<Resume | null>(null);
+  const [importing, setImporting] = useState(false);
+  // The imported draft being checked: it is in the form, and in no storage until Save.
+  const [draft, setDraft] = useState<ImportDraft | null>(null);
 
   const error = resumesError ?? profileError;
   if (error) return <p className="error">{error}</p>;
@@ -41,15 +46,35 @@ export function ResumesScreen() {
 
   if (editing) {
     return (
-      <ResumeForm
-        key={editing.id}
-        initial={editing}
-        onSave={async (resume) => {
-          await saveResume(resume);
-          setEditing(null);
+      <>
+        {draft && <ImportNotice draft={draft} />}
+        <ResumeForm
+          key={editing.id}
+          initial={editing}
+          onSave={async (resume) => {
+            await saveResume(resume);
+            setEditing(null);
+            setDraft(null);
+          }}
+          onCancel={() => {
+            setEditing(null);
+            setDraft(null);
+          }}
+        />
+      </>
+    );
+  }
+
+  if (importing) {
+    return (
+      <ImportResume
+        onDraft={(imported) => {
+          setImporting(false);
+          setDraft(imported);
+          setEditing(imported.resume);
         }}
         onCancel={() => {
-          setEditing(null);
+          setImporting(false);
         }}
       />
     );
@@ -59,14 +84,24 @@ export function ResumesScreen() {
     <>
       <div className="row-between">
         <h2>Base resumes</h2>
-        <button
-          className="action"
-          onClick={() => {
-            setEditing(blankResume(profile));
-          }}
-        >
-          New resume
-        </button>
+        <div className="row">
+          <button
+            className="plain"
+            onClick={() => {
+              setImporting(true);
+            }}
+          >
+            Import resume
+          </button>
+          <button
+            className="action"
+            onClick={() => {
+              setEditing(blankResume(profile));
+            }}
+          >
+            New resume
+          </button>
+        </div>
       </div>
       {resumes.length === 0 && <p className="muted">No base resumes yet.</p>}
       {resumes.map((resume) => (

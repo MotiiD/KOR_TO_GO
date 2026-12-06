@@ -299,15 +299,15 @@ Builds on phase 4 (the inject-and-retry path is reused; the report covers the ge
 
 Independent of 4 and 5; it needs phase 1 only for the trace. It can swap places with them (decision 2).
 
-- [ ] `resumeSource.ts` unit tests: a PDF made by `buildPdf` from the fixture resume yields text that contains the fictional name and an employer; a DOCX made by `buildDocx` the same; a `.txt` file and pasted text pass through; a PDF with no text gives `This file has no text. Paste the text instead.`; text over `IMPORT_MAX_CHARS` is refused with its size in the message.
-- [ ] `importResume.ts` unit tests with the stub: a good reply becomes a `Resume` that passes `ResumeSchema` with unique ids; `leftOut` is returned; a draft number not in the source is listed in `warnings`; a reply that fails the schema retries (the existing `chatJson` behavior) and then returns the error; the cost is returned.
-- [ ] The number check shares `numbersIn` with `honesty.ts` through a small shared module, and `honesty.ts` tests still pass. No file imports another file's private helper.
-- [ ] `importResume.ts` is in `engineFiles` and `npm run lint` passes (it never imports `wxt/*` or `storage`).
-- [ ] e2e: in Resumes, "Import resume" with a generated PDF and the stub returning a resume opens the form filled in, with the notice `Imported. Check every field, then save.`, the `leftOut` list and any warnings; nothing is in storage until Save; after Save the resume is in the list. The same for pasted text. With no API key the panel says `Add your OpenRouter API key in Settings`.
-- [ ] e2e: a failing import call shows the reason and leaves storage untouched.
-- [ ] `unpdf` runs in the built extension's panel under MV3's CSP (the PDF e2e case proves it). If it can't, PDF import is reduced to "paste the text", and that is written in `docs/STATUS.md` as a limit.
+- [x] `resumeSource.ts` unit tests: a PDF made by `buildPdf` from the fixture resume yields text that contains the fictional name and an employer; a DOCX made by `buildDocx` the same; a `.txt` file and pasted text pass through; a PDF with no text gives `This file has no text. Paste the text instead.`; text over `IMPORT_MAX_CHARS` is refused with its size in the message.
+- [x] `importResume.ts` unit tests with the stub: a good reply becomes a `Resume` that passes `ResumeSchema` with unique ids; `leftOut` is returned; a draft number not in the source is listed in `warnings`; a reply that fails the schema retries (the existing `chatJson` behavior) and then returns the error; the cost is returned.
+- [x] The number check shares `numbersIn` with `honesty.ts` through a small shared module, and `honesty.ts` tests still pass. No file imports another file's private helper.
+- [x] `importResume.ts` is in `engineFiles` and `npm run lint` passes (it never imports `wxt/*` or `storage`).
+- [x] e2e: in Resumes, "Import resume" with a generated PDF and the stub returning a resume opens the form filled in, with the notice `Imported. Check every field, then save.`, the `leftOut` list and any warnings; nothing is in storage until Save; after Save the resume is in the list. The same for pasted text. With no API key the panel says `Add your OpenRouter API key in Settings`.
+- [x] e2e: a failing import call shows the reason and leaves storage untouched.
+- [x] `unpdf` runs in the built extension's panel under MV3's CSP (the PDF e2e case proves it). If it can't, PDF import is reduced to "paste the text", and that is written in `docs/STATUS.md` as a limit.
 - [ ] Manual, by Matvey with his key: import one real PDF and one real DOCX of his own resumes, compare with the originals, and note what was dropped or misread. Real resumes never go into the repo.
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ### Last step
 

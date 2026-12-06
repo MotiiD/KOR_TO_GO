@@ -37,3 +37,8 @@ export const READ_DEBOUNCE_MS = 150;
 
 // Every https site: where the optional permission is asked for.
 export const ALL_SITES_ORIGINS = ["https://*/*"];
+
+// A resume is a page or two; more than this is the wrong file, and cutting it would lose text silently.
+export const IMPORT_MAX_CHARS = 30_000;
+export const IMPORT_MAX_TOKENS = 6000;
+export const IMPORT_TEMPERATURE = 0;

@@ -1,4 +1,5 @@
 import { cityFor } from "./city";
+import { numbersIn } from "./numbers";
 import type { Experience, Flag, JobPosting, Profile, Resume, TailorReply } from "./model";
 
 export interface GuardContext {
@@ -27,12 +28,6 @@ function claimsText(resume: Resume): string {
     ...resume.skills,
     ...resume.education.flatMap((e) => [e.school, e.degree, e.start, e.end]),
   ].join("\n");
-}
-
-// Numbers like 40, 2.5 and 1,000 (read as 1000). Words such as "five" are not caught.
-function numbersIn(text: string): Set<string> {
-  const found = text.match(/\d+(?:[.,]\d+)*/g) ?? [];
-  return new Set(found.map((n) => n.replace(/,(?=\d{3}(?!\d))/g, "")));
 }
 
 function addsNumber(text: string, allowed: Set<string>): boolean {
