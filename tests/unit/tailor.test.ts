@@ -29,6 +29,14 @@ describe("tailor", () => {
     expect(result.value.headline).toBe(base.headline);
   });
 
+  it("sends the resume as compact JSON", async () => {
+    const stub = createLlmStub([{ content: makeTailorReply(base) }]);
+    await tailor(input({ previous: base }), "m", { apiKey: "k", fetchFn: stub.fetch });
+    const { user } = messagesOf(stub.calls[0]);
+    expect(user).not.toMatch(/\n\s+"/);
+    expect(user).toContain(JSON.stringify(base));
+  });
+
   it("asks with the configured temperature and token limit", async () => {
     const stub = createLlmStub([{ content: makeTailorReply(base) }]);
     await tailor(input(), "my/tailor", { apiKey: "k", fetchFn: stub.fetch });

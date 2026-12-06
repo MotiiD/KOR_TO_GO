@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guard } from "../../src/honesty";
-import type { TailorReply } from "../../src/model";
+import { TailorReplySchema, type TailorReply } from "../../src/model";
 import { makeJob, makeProfile, makeResume, makeTailorReply } from "../helpers/factories";
 
 const base = makeResume();
@@ -57,27 +57,12 @@ describe("guard: a faithful reply", () => {
 });
 
 describe("guard: rule 2, no invented history", () => {
-  it("reverts a changed employer, title and dates and records it", () => {
+  // The client parses every reply with TailorReplySchema, which drops fields it doesn't know.
+  function parsedDishonest(extra: object): TailorReply {
     const reply = makeTailorReply(base);
     const entry = firstExperience(reply);
-    const result = run({
-      experience: [
-        { ...entry, employer: "Globex", title: "CTO", start: "2015-01", end: "2020-01" },
-        ...reply.experience.slice(1),
-      ],
-    });
-    const first = result.resume.experience[0];
-    expect(first).toMatchObject({
-      employer: "Northwind Logistics",
-      title: "Senior Backend Developer",
-      start: "2021-03",
-      end: "Present",
-    });
-    expect(result.reverts).toContain("Kept the employer, title and dates of Northwind Logistics");
-  });
-
-  it("reverts a changed degree, school and dates", () => {
-    const result = run({
+    return TailorReplySchema.parse({
+      ...reply,
       education: [
         {
           id: "edu-porto",
@@ -87,43 +72,45 @@ describe("guard: rule 2, no invented history", () => {
           end: "2014",
         },
       ],
+      experience: [
+        {
+          ...entry,
+          employer: "Globex",
+          title: "CTO",
+          start: "2015-01",
+          end: "2020-01",
+          ...extra,
+        },
+        ...reply.experience.slice(1),
+      ],
+    });
+  }
+
+  it("has nowhere to carry a changed employer, title, dates or education", () => {
+    const result = guard(base, parsedDishonest({}), ctx);
+    expect(result.resume.experience[0]).toMatchObject({
+      employer: "Northwind Logistics",
+      title: "Senior Backend Developer",
+      start: "2021-03",
+      end: "Present",
     });
     expect(result.resume.education).toEqual(base.education);
-    expect(result.reverts).toContain("Kept the school, degree and dates of University of Porto");
+    expect(result.reverts).toEqual([]);
   });
 
-  it("drops an invented experience entry and an invented education entry", () => {
+  it("drops an invented experience entry", () => {
     const reply = makeTailorReply(base);
     const result = run({
-      experience: [
-        ...reply.experience,
-        {
-          id: "exp-fake",
-          employer: "Initech",
-          title: "VP",
-          start: "2019",
-          end: "2020",
-          bullets: [],
-        },
-      ],
-      education: [
-        ...reply.education,
-        { id: "edu-fake", school: "Stanford", degree: "MBA", start: "2012", end: "2014" },
-      ],
+      experience: [...reply.experience, { id: "exp-fake", bullets: [] }],
     });
     expect(result.resume.experience.map((e) => e.employer)).toEqual([
       "Northwind Logistics",
       "Brightside Software",
     ]);
-    expect(result.resume.education).toHaveLength(1);
     expect(result.reverts).toContain(
-      "Dropped an experience entry that is not in your resume: Initech",
-    );
-    expect(result.reverts).toContain(
-      "Dropped an education entry that is not in your resume: Stanford",
+      "Dropped an experience entry that is not in your resume: exp-fake",
     );
   });
-
   it("restores an experience entry the reply left out, and keeps the base order", () => {
     const reply = makeTailorReply(base);
     const result = run({ experience: [...reply.experience].reverse().slice(0, 1) });

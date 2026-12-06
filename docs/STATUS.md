@@ -55,6 +55,8 @@ Decisions 1 to 4 in `docs/PLAN.md` section 10 were settled. Decisions 5 to 10 we
 
 - Phase 1, debug mode and timing: built. Settings has a "Debug mode" switch (off by default). While it is on, every model call (time, tokens, reasoning tokens, cost, outcome, the first 3000 characters of the reply when the call failed) and every page read is kept in `debugLog` (50 entries, newest first), shown in a Debug tab with "Copy report" and "Clear log". The log never holds the key or the request. The Job screen shows seconds per round while debug is on, and `npm run live` prints one line per call.
 
+- Phase 2, replies that parse and faster calls: built, waiting only for the live before/after numbers. The scorer accepts a score off the scale (rounded and clamped to 0 to 100) and extra suggestions (cut to 8); the client finds JSON inside a code fence or a sentence, reports a cut-off reply as The model ran out of tokens before it finished (limit 2000), tells the model on a retry why its last reply was rejected, asks only for providers that support the schema (provider.require_parameters) and sends easoning.effort = minimal. The tailor reply no longer carries employers, titles, dates or education, so rule 2 holds by construction. SCORER_MAX_TOKENS is 2000.
+
 ## Speed baseline
 
 Waiting for Matvey: run `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` once with the current defaults (needs `OPENROUTER_API_KEY` in `.env`) and paste the per-call lines here with the date. This is the "before" for phases 2 and 3.

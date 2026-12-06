@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CALL_TIMEOUT_MS, DEBUG_REPLY_CHARS, RETRIES } from "../config";
+import { CALL_TIMEOUT_MS, DEBUG_REPLY_CHARS, REASONING_EFFORT, RETRIES } from "../config";
 import type { CallPurpose, CallTrace } from "../model";
 
 const BASE_URL = "https://openrouter.ai/api/v1";
@@ -78,6 +78,9 @@ function httpMessage(status: number, bodyText: string): string {
   const parsed = z
     .object({ error: z.object({ message: z.string() }) })
     .safeParse(safeJson(bodyText));
+  if (status === 404 && parsed.success && /no endpoints/i.test(parsed.data.error.message)) {
+    return "No provider for this model supports structured output. Pick another model.";
+  }
   const detail = parsed.success ? `: ${parsed.data.error.message.slice(0, 200)}` : "";
   return `OpenRouter returned HTTP ${status}${detail}`;
 }
@@ -90,23 +93,74 @@ function safeJson(text: string): unknown {
   }
 }
 
-function requestBody<T>(req: ChatRequest<T>): string {
+// The end of the balanced {...} that starts at `start`, or -1.
+function balancedEnd(text: string, start: number): number {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const char = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === "{") depth++;
+    else if (char === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+// A code fence or a sentence around the JSON is not a wrong answer, so try each {...} in the text until one parses.
+function parseReplyJson(content: string): unknown {
+  const whole = safeJson(content.trim());
+  if (whole !== null) return whole;
+  for (let start = content.indexOf("{"); start !== -1; start = content.indexOf("{", start + 1)) {
+    const end = balancedEnd(content, start);
+    const parsed = end === -1 ? null : safeJson(content.slice(start, end + 1));
+    if (parsed !== null) return parsed;
+  }
+  return null;
+}
+
+const JsonObjectSchema = z.record(z.string(), z.unknown());
+
+// Strict structured output needs every object closed. Zod leaves objects open on the input side.
+function closeObjects(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(closeObjects);
+  const object = JsonObjectSchema.safeParse(node);
+  if (!object.success) return node;
+  const entries = Object.entries(object.data).map(([key, value]): [string, unknown] => [
+    key,
+    closeObjects(value),
+  ]);
+  const closed = Object.fromEntries(entries);
+  return "properties" in closed ? { ...closed, additionalProperties: false } : closed;
+}
+
+function requestBody<T>(req: ChatRequest<T>, user: string): string {
+  // The input side, because the reply schemas normalize what the model sends (a transform has no JSON schema).
   const jsonSchema = Object.fromEntries(
-    Object.entries(z.toJSONSchema(req.schema)).filter(([key]) => key !== "$schema"),
+    Object.entries(z.toJSONSchema(req.schema, { io: "input" })).filter(
+      ([key]) => key !== "$schema",
+    ),
   );
   return JSON.stringify({
     model: req.model,
     messages: [
       { role: "system", content: req.system },
-      { role: "user", content: req.user },
+      { role: "user", content: user },
     ],
     temperature: req.temperature,
     max_tokens: req.maxTokens,
     response_format: {
       type: "json_schema",
-      json_schema: { name: "reply", strict: true, schema: jsonSchema },
+      json_schema: { name: "reply", strict: true, schema: closeObjects(jsonSchema) },
     },
     usage: { include: true },
+    // Only providers that really support json_schema, or the schema may be ignored.
+    provider: { require_parameters: true },
+    reasoning: { effort: REASONING_EFFORT },
   });
 }
 
@@ -128,6 +182,7 @@ const NO_USAGE = {
 
 async function attemptOnce<T>(
   req: ChatRequest<T>,
+  user: string,
   apiKey: string,
   fetchFn: typeof fetch,
 ): Promise<Attempt<T>> {
@@ -155,7 +210,7 @@ async function attemptOnce<T>(
         "Content-Type": "application/json",
         "X-Title": "Resume Tailor",
       },
-      body: requestBody(req),
+      body: requestBody(req, user),
       signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     });
     status = response.status;
@@ -188,7 +243,7 @@ async function attemptOnce<T>(
     reply: content.slice(0, DEBUG_REPLY_CHARS),
   };
 
-  const json = safeJson(content);
+  const json = parseReplyJson(content);
   const reply = req.schema.safeParse(json);
   if (reply.success) {
     return {
@@ -216,15 +271,30 @@ async function attemptOnce<T>(
   );
 }
 
+// At temperature 0 an identical request fails identically, so a retry says why the last reply was rejected.
+function retryFeedback(trace: TraceFields): string {
+  switch (trace.outcome) {
+    case "bad-json":
+    case "bad-format":
+      return `\n\n# Your last reply was rejected\n${trace.detail}\nReply with JSON that matches the schema.`;
+    case "truncated":
+      return "\n\n# Your last reply was cut off before it finished\nKeep the reply shorter.";
+    default:
+      return "";
+  }
+}
+
 // The only function that talks to OpenRouter. Every failed call is billed if it got a reply, so its cost is kept.
 export async function chatJson<T>(req: ChatRequest<T>, opts: ChatOptions): Promise<ChatResult<T>> {
   const fetchFn = opts.fetchFn ?? fetch;
   const attempts = RETRIES + 1;
   let costUsd = 0;
   let lastMessage = "";
+  let user = req.user;
+  let feedback = "";
   for (let attempt = 1; attempt <= attempts; attempt++) {
     const at = new Date().toISOString();
-    const result = await attemptOnce(req, opts.apiKey, fetchFn);
+    const result = await attemptOnce(req, user, opts.apiKey, fetchFn);
     costUsd += result.costUsd;
     opts.onCall?.({
       kind: "call",
@@ -237,6 +307,9 @@ export async function chatJson<T>(req: ChatRequest<T>, opts: ChatOptions): Promi
     });
     if (result.ok) return { value: result.value, costUsd, attempts: attempt };
     lastMessage = result.message;
+    // Kept through a timeout or an HTTP error in between: the rejection is still why the request must change.
+    feedback = retryFeedback(result.trace) || feedback;
+    user = `${req.user}${feedback}`;
   }
   throw new LlmError(lastMessage, costUsd, attempts);
 }

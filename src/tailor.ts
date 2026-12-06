@@ -23,12 +23,12 @@ function userMessage(input: TailorInput): string {
   const { job, base, profile, previous, suggestions } = input;
   const parts = [
     `# Job\n${jobToText(job)}`,
-    `# Resume to tailor\n${JSON.stringify(base, null, 2)}`,
+    `# Resume to tailor\n${JSON.stringify(base)}`,
     `# Where the candidate is\nCurrent city: ${base.city}\nWilling to work in: ${profile.willingCities.join(", ") || "no other city"}\nOpen to relocation: ${profile.openToRelocation ? "yes" : "no"}`,
   ];
   if (previous) {
     parts.push(
-      `# Your last version\n${JSON.stringify(previous, null, 2)}`,
+      `# Your last version\n${JSON.stringify(previous)}`,
       `# The screener's suggestions for it\n${suggestions.map((s) => `- ${s}`).join("\n") || "- none"}`,
     );
   }

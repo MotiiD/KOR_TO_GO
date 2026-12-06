@@ -18,7 +18,7 @@ export const DEFAULT_OUTPUT_FORMAT = "docx";
 export const TAILOR_TEMPERATURE = 0.4;
 export const SCORER_TEMPERATURE = 0;
 export const TAILOR_MAX_TOKENS = 4000;
-export const SCORER_MAX_TOKENS = 1000;
+export const SCORER_MAX_TOKENS = 2000;
 
 // A4 in points, the same size as pdf-lib's PageSizes.A4. Switch to [612, 792] for US Letter.
 export const PDF_PAGE_SIZE: [number, number] = [595.28, 841.89];
@@ -27,3 +27,6 @@ export const SAME_MODELS_MESSAGE = "The tailor and the scorer must be different 
 
 export const DEBUG_LOG_MAX = 50;
 export const DEBUG_REPLY_CHARS = 3000;
+
+// The lowest effort every reasoning model accepts ("none" is rejected by models that must reason). Reasoning tokens cost time.
+export const REASONING_EFFORT = "minimal";

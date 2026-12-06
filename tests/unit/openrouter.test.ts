@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { CALL_TIMEOUT_MS, DEBUG_REPLY_CHARS } from "../../src/config";
+import { CALL_TIMEOUT_MS, DEBUG_REPLY_CHARS, REASONING_EFFORT } from "../../src/config";
 import { chatJson, LlmError } from "../../src/llm/openrouter";
-import type { CallTrace } from "../../src/model";
-import { createLlmStub, messagesOf, type StubStep } from "../helpers/llmStub";
+import { ScoreReplySchema, TailorReplySchema, type CallTrace } from "../../src/model";
+import { createLlmStub, messagesOf, type StubCall, type StubStep } from "../helpers/llmStub";
 
 const Schema = z.object({ ok: z.boolean() });
 const GOOD: StubStep = { content: { ok: true }, costUsd: 0.002 };
@@ -300,3 +300,179 @@ describe("chatJson traces", () => {
     expect(text).not.toContain(KEY);
   });
 });
+
+describe("chatJson replies and retries", () => {
+  const run = (steps: StubStep[]) => {
+    const stub = createLlmStub(steps);
+    return { stub, result: chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch }) };
+  };
+
+  it("finds the JSON in a code fence, in a sentence, and with braces inside strings", async () => {
+    for (const rawContent of [
+      '```json\n{"ok": true}\n```',
+      'Here is my answer: {"ok": true} Hope that helps.',
+      '{"ok": true}',
+    ]) {
+      const { result } = run([{ rawContent }]);
+      expect((await result).value).toEqual({ ok: true });
+    }
+    const Text = z.object({ text: z.string() });
+    const stub = createLlmStub([{ rawContent: 'Sure: {"text": "a } brace and \\" quote"} done' }]);
+    const text = await chatJson(
+      { ...request(), schema: Text },
+      { apiKey: KEY, fetchFn: stub.fetch },
+    );
+    expect(text.value).toEqual({ text: 'a } brace and " quote' });
+  });
+
+  it("tries each {...} in the text until one parses", async () => {
+    for (const rawContent of ['Result for {job}: {"ok": true}', '{not json} then {"ok": true}']) {
+      const { result } = run([{ rawContent }]);
+      expect((await result).value).toEqual({ ok: true });
+    }
+  });
+
+  it("calls a reply with no JSON object a failure", async () => {
+    const { result } = run([
+      { rawContent: "I cannot do that." },
+      { rawContent: "[1, 2]" },
+      { rawContent: "{broken" },
+    ]);
+    await expect(result).rejects.toThrow("did not match the expected format");
+  });
+
+  it("says when the model ran out of tokens", async () => {
+    const cut: StubStep = { rawContent: '{"ok": tr', finishReason: "length" };
+    const { result } = run([cut, cut, cut]);
+    await expect(result).rejects.toThrow(
+      "The model ran out of tokens before it finished (limit 100)",
+    );
+  });
+
+  it("tells the model why its last reply was rejected, from the second attempt on", async () => {
+    const { stub, result } = run([
+      { content: { wrong: 1 } },
+      { rawContent: "not json" },
+      { rawContent: '{"ok":tr', finishReason: "length" },
+    ]);
+    await result.catch(() => undefined);
+    const users = stub.calls.map((call) => messagesOf(call).user);
+    expect(users[0]).toBe("Say ok.");
+    expect(users[1]).toContain("Say ok.");
+    expect(users[1]).toContain("# Your last reply was rejected");
+    expect(users[1]).toContain("ok:");
+    expect(users[2]).toContain("The reply is not JSON");
+    expect(users[2]).not.toContain("ok:");
+  });
+
+  it("keeps the rejection note through a timeout or an HTTP error in between", async () => {
+    const stub = createLlmStub([
+      { rawContent: '{"ok":tr', finishReason: "length" },
+      { status: 500 },
+      GOOD,
+    ]);
+    await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+    const users = stub.calls.map((call) => messagesOf(call).user);
+    expect(users[1]).toContain("cut off");
+    expect(users[2]).toContain("cut off");
+  });
+
+  it("adds nothing to the request when the first failure was an HTTP error", async () => {
+    const stub = createLlmStub([{ status: 500 }, GOOD]);
+    await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+    expect(messagesOf(stub.calls[1]).user).toBe("Say ok.");
+  });
+
+  it("keeps the cost of the rejected attempts", async () => {
+    const { result } = run([
+      { content: { wrong: 1 }, costUsd: 0.004 },
+      { ...GOOD, costUsd: 0.002 },
+    ]);
+    expect((await result).costUsd).toBeCloseTo(0.006);
+  });
+
+  it("asks only for providers that support the schema, and for the lowest reasoning effort", async () => {
+    const stub = createLlmStub([GOOD]);
+    await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+    expect(stub.calls[0]?.body).toMatchObject({
+      provider: { require_parameters: true },
+      reasoning: { effort: REASONING_EFFORT },
+    });
+  });
+
+  it("explains a 404 that means no provider supports the model's structured output", async () => {
+    const noEndpoints: typeof fetch = () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            error: { message: "No endpoints found that can handle the requested parameters" },
+          }),
+          { status: 404 },
+        ),
+      );
+    const error = await chatJson(request(), { apiKey: KEY, fetchFn: noEndpoints }).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toMatchObject({
+      message: "No provider for this model supports structured output. Pick another model.",
+    });
+  });
+
+  it("sends a closed JSON schema without $schema, even for a schema with transforms", async () => {
+    const stub = createLlmStub([GOOD]);
+    await chatJson(
+      {
+        ...request(),
+        schema: z.object({
+          ok: z.boolean().transform((b) => b),
+          nested: z.object({ n: z.number() }),
+        }),
+      },
+      { apiKey: KEY, fetchFn: stub.fetch },
+    ).catch(() => undefined);
+    const sent = sentSchema(stub.calls[0]);
+    expect(sent).toMatchObject({ type: "object", additionalProperties: false });
+    expect(JSON.stringify(sent)).not.toContain("$schema");
+    expect(sent).toHaveProperty("properties.nested.additionalProperties", false);
+  });
+
+  it("sends the tailor and scorer schemas closed, with every property required", async () => {
+    for (const schema of [TailorReplySchema, ScoreReplySchema]) {
+      const stub = createLlmStub([]);
+      await chatJson<unknown>({ ...request(), schema }, { apiKey: KEY, fetchFn: stub.fetch }).catch(
+        () => undefined,
+      );
+      const sent = sentSchema(stub.calls[0]);
+      expect(JSON.stringify(sent)).not.toContain("$schema");
+      expectStrict(sent);
+    }
+  });
+});
+
+const AnyJsonObject = z.record(z.string(), z.unknown());
+
+function sentSchema(call: StubCall | undefined): unknown {
+  return z
+    .object({
+      response_format: z.object({ json_schema: z.object({ schema: z.unknown() }) }),
+    })
+    .parse(call?.body).response_format.json_schema.schema;
+}
+
+// Strict structured output: every object is closed and requires all of its properties.
+function expectStrict(node: unknown): void {
+  if (Array.isArray(node)) {
+    node.forEach(expectStrict);
+    return;
+  }
+  const object = AnyJsonObject.safeParse(node);
+  if (!object.success) return;
+  const properties = AnyJsonObject.safeParse(object.data.properties);
+  if (properties.success) {
+    expect(object.data.additionalProperties).toBe(false);
+    expect([...z.array(z.string()).parse(object.data.required)].sort()).toEqual(
+      Object.keys(properties.data).sort(),
+    );
+  }
+  Object.values(object.data).forEach(expectStrict);
+}

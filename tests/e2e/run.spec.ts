@@ -177,10 +177,13 @@ test("a dishonest tailor reply is repaired by the guard, in the result and in th
   context,
   openPanel,
 }) => {
-  const dishonest = makeTailorReply(frontend, {
-    headline: "Senior Frontend Engineer",
-    summary: "Frontend engineer who saved $7M a year.",
-    city: "Munich",
+  // The model may still send employers and dates; the reply schema drops them before the guard sees them.
+  const dishonest = {
+    ...makeTailorReply(frontend, {
+      headline: "Senior Frontend Engineer",
+      summary: "Frontend engineer who saved $7M a year.",
+      city: "Munich",
+    }),
     experience: frontend.experience.map((entry) => ({
       id: entry.id,
       employer: "Globex",
@@ -189,7 +192,7 @@ test("a dishonest tailor reply is repaired by the guard, in the result and in th
       end: "2012",
       bullets: entry.bullets.map((b) => ({ sourceId: b.id, text: `${b.text} Cut costs by 75%.` })),
     })),
-  });
+  };
   const stub = createLlmStub([{ content: dishonest }, scoreStep(90)]);
   await routeLlm(context, stub);
   const panel = await openJobPanel(context, openPanel);
@@ -197,7 +200,7 @@ test("a dishonest tailor reply is repaired by the guard, in the result and in th
   await panel.getByRole("button", { name: "Tailor" }).click();
   await expect(panel.getByText("Target reached · 90/100")).toBeVisible();
   await expect(panel.getByText("The guard reverted")).toBeVisible();
-  await expect(panel.getByText("Kept the employer, title and dates of Paperlane")).toBeVisible();
+  await expect(panel.getByText(/Kept the employer/)).toHaveCount(0);
   await expect(panel.getByText(/^Reverted a bullet that added a number/)).toBeVisible();
   await expect(panel.getByText(/^Kept your summary/)).toBeVisible();
   await expect(
@@ -234,5 +237,25 @@ test("Removing a flagged skill makes no call, keeps the score and says so", asyn
   await expect(panel.getByText("Scored before you removed 1 skill")).toBeVisible();
   await expect(panel.getByText("Target reached · 85/100")).toBeVisible();
   await expect(panel.getByText("File ready", { exact: true })).toBeVisible();
+  expect(stub.calls).toHaveLength(2);
+});
+
+test("a fenced scorer reply with nine suggestions and a decimal score still completes the run", async ({
+  context,
+  openPanel,
+}) => {
+  const nine = Array.from({ length: 9 }, (_, i) => `Change ${i + 1}`);
+  const fenced: StubStep = {
+    rawContent: `Here you go:\n\`\`\`json\n${JSON.stringify({ score: 84.4, suggestions: nine })}\n\`\`\``,
+  };
+  const stub = createLlmStub([tailorStep(), fenced]);
+  await routeLlm(context, stub);
+  const panel = await openJobPanel(context, openPanel);
+
+  await panel.getByRole("button", { name: "Tailor" }).click();
+  await expect(panel.getByText("Target reached · 84/100")).toBeVisible();
+  await expect(panel.getByText("Failed", { exact: true })).toHaveCount(0);
+  await expect(panel.getByText("Change 8")).toBeVisible();
+  await expect(panel.getByText("Change 9")).toHaveCount(0);
   expect(stub.calls).toHaveLength(2);
 });

@@ -1,13 +1,5 @@
 import { cityFor } from "./city";
-import type {
-  Education,
-  Experience,
-  Flag,
-  JobPosting,
-  Profile,
-  Resume,
-  TailorReply,
-} from "./model";
+import type { Experience, Flag, JobPosting, Profile, Resume, TailorReply } from "./model";
 
 export interface GuardContext {
   job: JobPosting;
@@ -55,7 +47,7 @@ function slug(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 
-// Employers, titles, dates and schools are facts: always the base values, and every attempt to change them is recorded.
+// Employers, titles and dates are facts: the reply doesn't carry them, so every entry keeps the base values and only the bullets can change.
 function guardExperience(
   base: Experience[],
   reply: TailorReply["experience"],
@@ -65,22 +57,13 @@ function guardExperience(
   const baseIds = new Set(base.map((entry) => entry.id));
   for (const entry of reply) {
     if (!baseIds.has(entry.id)) {
-      reverts.push(`Dropped an experience entry that is not in your resume: ${entry.employer}`);
+      reverts.push(`Dropped an experience entry that is not in your resume: ${entry.id}`);
     }
   }
 
   return base.map((entry) => {
     const proposed = reply.find((r) => r.id === entry.id);
-    if (!proposed) {
-      reverts.push(`Restored ${entry.employer}, which the tailor left out`);
-    } else if (
-      proposed.employer !== entry.employer ||
-      proposed.title !== entry.title ||
-      proposed.start !== entry.start ||
-      proposed.end !== entry.end
-    ) {
-      reverts.push(`Kept the employer, title and dates of ${entry.employer}`);
-    }
+    if (!proposed) reverts.push(`Restored ${entry.employer}, which the tailor left out`);
 
     const baseBullets = new Map(entry.bullets.map((b) => [b.id, b]));
     const used = new Set<string>();
@@ -111,33 +94,6 @@ function guardExperience(
     return { ...entry, bullets };
   });
 }
-
-function guardEducation(
-  base: Education[],
-  reply: TailorReply["education"],
-  reverts: string[],
-): Education[] {
-  const baseIds = new Set(base.map((entry) => entry.id));
-  for (const entry of reply) {
-    if (!baseIds.has(entry.id)) {
-      reverts.push(`Dropped an education entry that is not in your resume: ${entry.school}`);
-    }
-  }
-  for (const entry of base) {
-    const proposed = reply.find((r) => r.id === entry.id);
-    if (
-      proposed &&
-      (proposed.school !== entry.school ||
-        proposed.degree !== entry.degree ||
-        proposed.start !== entry.start ||
-        proposed.end !== entry.end)
-    ) {
-      reverts.push(`Kept the school, degree and dates of ${entry.school}`);
-    }
-  }
-  return base;
-}
-
 function guardSkills(
   base: string[],
   reply: TailorReply["skills"],
@@ -200,7 +156,6 @@ export function guard(base: Resume, reply: TailorReply, ctx: GuardContext): Guar
   }
 
   const experience = guardExperience(base.experience, reply.experience, allowed, reverts);
-  const education = guardEducation(base.education, reply.education, reverts);
   const { skills, flags } = guardSkills(base.skills, reply.skills, allowed, reverts);
 
   return {
@@ -211,7 +166,6 @@ export function guard(base: Resume, reply: TailorReply, ctx: GuardContext): Guar
       city,
       experience,
       skills,
-      education,
     },
     flags,
     reverts,

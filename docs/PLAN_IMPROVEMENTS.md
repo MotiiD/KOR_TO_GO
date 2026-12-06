@@ -105,7 +105,7 @@ All in `src/llm/openrouter.ts` and the schemas in `src/model.ts`. Why each:
 | `finish_reason: "length"` becomes its own failure: "The model ran out of tokens before it finished (limit 2000)" | Today a truncated reply is reported as a format error, which hides the real cause. |
 | A retry tells the model why the last reply was rejected, appended to the user message | At temperature 0 an identical request fails identically; retries only help if something changes. Failed calls are still billed, so the cost counts stay as they are. |
 | `provider: { require_parameters: true }` | Without it OpenRouter may route to a provider that ignores `json_schema`. If no provider supports it the error says so: "No provider for this model supports structured output. Pick another model." |
-| `reasoning: { effort: REASONING_EFFORT }` with `REASONING_EFFORT = "low"` | Reasoning tokens cost time and count against `max_tokens`. Models without reasoning ignore the field. Decision 7. |
+| `reasoning: { effort: REASONING_EFFORT }` with `REASONING_EFFORT = "minimal"` | Reasoning tokens cost time and count against `max_tokens`. `"minimal"` is the lowest effort that every reasoning model accepts: `"none"` is rejected by models that must reason, such as Gemini 3.5 Flash. Models that don't reason ignore it, except that Claude models start thinking with a small budget when any effort is set, so the live comparison in phase 3 shows its cost there. Decision 7. |
 | `SCORER_MAX_TOKENS` 1000 to 2000 | Room for the 8 suggestions even when some tokens are spent thinking. |
 
 The retry and timeout counts (`RETRIES = 2`, `CALL_TIMEOUT_MS = 60 s`) are in the spec and don't change.
@@ -241,17 +241,17 @@ Builds: `Settings.debug`, `CallTrace` and `ReadReport` types, `opts.onCall` in `
 
 Builds on phase 1 (the trace shows whether each fix worked). Builds: 2.3 and 2.4.
 
-- [ ] Score normalization: `78.5` becomes 79 (round half up), `104` becomes 100, `-3` becomes 0, 9 suggestions become the first 8. Unit tests for each.
-- [ ] JSON extraction: a reply in a ```` ```json ```` fence, a reply with a sentence before and after, and plain JSON all parse. A reply with no object is `bad-json`. Unit tests.
-- [ ] `finish_reason: "length"` gives `The model ran out of tokens before it finished (limit 2000)`, a different message from a format error. Unit test.
-- [ ] After a rejected reply the next attempt's user message ends with the reason; the first attempt's doesn't. Unit test reads both stub calls with `messagesOf`. The cost of the failed attempts is still counted (the existing cost tests pass).
-- [ ] The request body has `provider.require_parameters: true` and `reasoning.effort` equal to `REASONING_EFFORT`. A 404 "No endpoints found" becomes the clear message. Unit tests.
-- [ ] `SCORER_MAX_TOKENS` is 2000 and lives in `config.ts` only.
-- [ ] Slim tailor reply: `TailorReplySchema` has no employer, title, dates or education. Honesty tests are rewritten so each rule is still proven: a reply carrying extra employer, title, date or education fields (Zod strips them) leaves the base values; bullets, headline, summary, skills and city keep their tests unchanged.
-- [ ] Prompt input uses compact JSON. `tailor.test.ts` checks the user message contains no indentation.
-- [ ] e2e: a run where the stub's scorer returns a fenced reply with 9 suggestions ends `Target reached` or `Best of 5 rounds`, not `Failed`.
+- [x] Score normalization: `78.5` becomes 79 (round half up), `104` becomes 100, `-3` becomes 0, 9 suggestions become the first 8. Unit tests for each.
+- [x] JSON extraction: a reply in a ```` ```json ```` fence, a reply with a sentence before and after, and plain JSON all parse. A reply with no object is `bad-json`. Unit tests.
+- [x] `finish_reason: "length"` gives `The model ran out of tokens before it finished (limit 2000)`, a different message from a format error. Unit test.
+- [x] After a rejected reply the next attempt's user message ends with the reason; the first attempt's doesn't. Unit test reads both stub calls with `messagesOf`. The cost of the failed attempts is still counted (the existing cost tests pass).
+- [x] The request body has `provider.require_parameters: true` and `reasoning.effort` equal to `REASONING_EFFORT`. A 404 "No endpoints found" becomes the clear message. Unit tests.
+- [x] `SCORER_MAX_TOKENS` is 2000 and lives in `config.ts` only.
+- [x] Slim tailor reply: `TailorReplySchema` has no employer, title, dates or education. Honesty tests are rewritten so each rule is still proven: a reply carrying extra employer, title, date or education fields (Zod strips them) leaves the base values; bullets, headline, summary, skills and city keep their tests unchanged.
+- [x] Prompt input uses compact JSON. `tailor.test.ts` checks the user message contains no indentation.
+- [x] e2e: a run where the stub's scorer returns a fenced reply with 9 suggestions ends `Target reached` or `Best of 5 rounds`, not `Failed`.
 - [ ] Matvey runs the live script on the same fixture, at most 2 more times. Before and after numbers (seconds per call, tokens, rounds, score, cost) go into `docs/STATUS.md`. No number is required to improve by a set amount; the record is the criterion. If a format failure still shows up, the Debug tab's raw reply is what we read next.
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ### Phase 3: Choosing models (item 7)
 
@@ -371,7 +371,7 @@ Each is built as proposed unless Matvey says otherwise.
 4. **A slimmer tailor reply**, which reverses the "full resume" choice in `PLAN.md` section 1.8. Gain is real but modest (about a fifth to a quarter of output tokens); the cost is that the history stops recording attempted employer changes. If you would rather keep the old shape, only the 2.4 lever 3 and its tests go.
 5. **One all-sites permission** (`https://*/*`, optional, asked once) over per-site grants. Per-site would show a nicer dialog but needs a click for every new company, and Chrome hides the URL until the permission exists, so the panel couldn't even say which site to ask for.
 6. **Import:** one LLM call on the tailor model, run in the panel, `unpdf` for PDF and `mammoth` for DOCX (one new dependency), a review step before saving, and number warnings instead of reversions.
-7. **Reasoning effort `low`** on both calls. It is the one speed lever that may lower quality, so phase 2 and 3's live runs show its effect before it stays.
+7. **Reasoning effort `minimal`** on both calls (the plan first said `low`; `minimal` is the lowest every reasoning model accepts, see 2.3). It is the one speed lever that may lower quality, so phase 2 and 3's live runs show its effect before it stays.
 8. **Defaults for models** are chosen after the phase 3 comparison, by you.
 9. **No LLM-assisted reading of unknown pages.** An unknown site that the generic reader can't parse gets the paste form, as today. Adding a model call to extract the job is possible later, with a cost per read.
 10. **The debug log keeps the raw reply of failed calls** (first 3000 characters, 50 entries), in `chrome.storage.local` only. A good reply is the rewritten resume, so it isn't kept. (Changed during phase 1 after review; the first version of this plan kept every reply.) "Clear log" removes them; turning the switch off stops recording but doesn't delete.

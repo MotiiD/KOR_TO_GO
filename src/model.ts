@@ -151,6 +151,7 @@ export const HistoryRecordSchema = z.object({
 });
 export type HistoryRecord = z.infer<typeof HistoryRecordSchema>;
 
+// The tailor returns only what it may change. Employers, titles, dates and education are facts, so the reply has nowhere to carry a changed one.
 export const TailorReplySchema = z.object({
   headline: z.string(),
   summary: z.string(),
@@ -158,10 +159,6 @@ export const TailorReplySchema = z.object({
   experience: z.array(
     z.object({
       id: z.string().describe("The id of the experience entry, copied from the resume"),
-      employer: z.string(),
-      title: z.string(),
-      start: z.string(),
-      end: z.string(),
       bullets: z.array(
         z.object({
           sourceId: z.string().describe("The id of the resume bullet this one rewrites"),
@@ -179,24 +176,21 @@ export const TailorReplySchema = z.object({
         .describe("For a skill you add: the candidate's existing skill it sits next to, else null"),
     }),
   ),
-  education: z.array(
-    z.object({
-      id: z.string(),
-      school: z.string(),
-      degree: z.string(),
-      start: z.string(),
-      end: z.string(),
-    }),
-  ),
 });
 export type TailorReply = z.infer<typeof TailorReplySchema>;
 
+// A score a little off the scale or a ninth suggestion is not a wrong answer, so the schema accepts it and normalizes it.
 export const ScoreReplySchema = z.object({
-  score: z.number().int().min(0).max(100),
-  suggestions: z.array(z.string()).max(MAX_SUGGESTIONS),
+  score: z
+    .number()
+    .describe("A whole number from 0 to 100")
+    .transform((n) => Math.min(100, Math.max(0, Math.round(n)))),
+  suggestions: z
+    .array(z.string())
+    .describe(`At most ${MAX_SUGGESTIONS} concrete changes`)
+    .transform((list) => list.slice(0, MAX_SUGGESTIONS)),
 });
 export type ScoreReply = z.infer<typeof ScoreReplySchema>;
-
 export const emptyProfile: Profile = {
   fullName: "",
   email: "",

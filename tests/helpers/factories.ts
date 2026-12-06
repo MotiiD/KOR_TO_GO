@@ -52,14 +52,9 @@ export function makeTailorReply(
     city: base.city,
     experience: base.experience.map((e) => ({
       id: e.id,
-      employer: e.employer,
-      title: e.title,
-      start: e.start,
-      end: e.end,
       bullets: e.bullets.map((b) => ({ sourceId: b.id, text: b.text })),
     })),
     skills: base.skills.map((name) => ({ name, closeTo: null })),
-    education: base.education.map((e) => ({ ...e })),
     ...overrides,
   };
 }

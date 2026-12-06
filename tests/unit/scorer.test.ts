@@ -31,18 +31,32 @@ describe("score", () => {
     expect(result.value).toEqual({ score: 72, suggestions: ["Mention Docker"] });
   });
 
-  it("rejects a score outside 0 to 100 and more than 8 suggestions", async () => {
-    for (const reply of [
-      makeScoreReply(101),
-      makeScoreReply(
-        50,
-        Array.from({ length: 9 }, () => "x"),
-      ),
-    ]) {
-      const stub = createLlmStub([{ content: reply }, { content: reply }, { content: reply }]);
-      await expect(
-        score(makeJob(), makeResume(), "m", { apiKey: "k", fetchFn: stub.fetch }),
-      ).rejects.toThrow("did not match");
+  it("normalizes a score off the scale and cuts extra suggestions instead of failing", async () => {
+    const nine = Array.from({ length: 9 }, (_, i) => `change ${i + 1}`);
+    const cases: [number, number][] = [
+      [101, 100],
+      [104.6, 100],
+      [-3, 0],
+      [78.5, 79],
+      [72.4, 72],
+    ];
+    for (const [raw, expected] of cases) {
+      const stub = createLlmStub([{ content: { score: raw, suggestions: nine } }]);
+      const result = await score(makeJob(), makeResume(), "m", {
+        apiKey: "k",
+        fetchFn: stub.fetch,
+      });
+      expect(result.value.score).toBe(expected);
+      expect(result.value.suggestions).toEqual(nine.slice(0, 8));
+      expect(result.attempts).toBe(1);
     }
+  });
+
+  it("still rejects a reply with no score", async () => {
+    const wrong = { content: { suggestions: [] } };
+    const stub = createLlmStub([wrong, wrong, wrong]);
+    await expect(
+      score(makeJob(), makeResume(), "m", { apiKey: "k", fetchFn: stub.fetch }),
+    ).rejects.toThrow("did not match");
   });
 });
