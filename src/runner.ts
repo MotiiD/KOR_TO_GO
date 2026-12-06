@@ -67,6 +67,7 @@ export function createRunner(deps: RunnerDeps) {
             round: p.round,
             score: p.score,
             costUsd: p.costUsd - roundStartCost,
+            ms: p.ms ?? 0,
           };
           save({ ...run, status: "scoring", costUsd: p.costUsd, rounds: [...run.rounds, round] });
         }

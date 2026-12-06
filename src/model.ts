@@ -72,6 +72,7 @@ export const SettingsSchema = z
     outputFormat: OutputFormatSchema.default(DEFAULT_OUTPUT_FORMAT),
     tailorModel: required,
     scorerModel: required,
+    debug: z.boolean().default(false),
   })
   .refine((s) => s.tailorModel !== s.scorerModel, {
     error: SAME_MODELS_MESSAGE,
@@ -106,6 +107,8 @@ export const RoundSchema = z.object({
   round: z.number().int(),
   score: z.number(),
   costUsd: z.number(),
+  // Records saved before rounds were timed have no duration.
+  ms: z.number().default(0),
 });
 export type Round = z.infer<typeof RoundSchema>;
 
@@ -209,4 +212,52 @@ export const defaultSettings: Settings = {
   outputFormat: DEFAULT_OUTPUT_FORMAT,
   tailorModel: DEFAULT_TAILOR_MODEL,
   scorerModel: DEFAULT_SCORER_MODEL,
+  debug: false,
 };
+
+export const CallPurposeSchema = z.enum(["tailor", "scorer", "import"]);
+export type CallPurpose = z.infer<typeof CallPurposeSchema>;
+
+// What the debug log keeps about one model call. It never holds the key or the request.
+export const CallTraceSchema = z.object({
+  kind: z.literal("call"),
+  at: z.string(),
+  purpose: CallPurposeSchema,
+  model: z.string(),
+  attempt: z.number().int(),
+  ms: z.number(),
+  status: z.number().nullable(),
+  finishReason: z.string().nullable(),
+  promptTokens: z.number().nullable(),
+  completionTokens: z.number().nullable(),
+  reasoningTokens: z.number().nullable(),
+  costUsd: z.number(),
+  outcome: z.enum([
+    "ok",
+    "http-error",
+    "timeout",
+    "network",
+    "bad-json",
+    "bad-format",
+    "truncated",
+  ]),
+  detail: z.string(),
+  reply: z.string(),
+});
+export type CallTrace = z.infer<typeof CallTraceSchema>;
+
+// What the debug log keeps about one page read: counts and lengths, never page text.
+export const ReadReportSchema = z.object({
+  kind: z.literal("read"),
+  at: z.string(),
+  url: z.string(),
+  adapter: SiteSchema.exclude(["pasted"]).nullable(),
+  script: z.enum(["answered", "injected", "missing", "no-access"]),
+  waitedMs: z.number(),
+  probes: z.array(z.object({ name: z.string(), found: z.number(), chars: z.number() })),
+  outcome: z.enum(["read", "empty", "too-short", "not-a-job"]),
+});
+export type ReadReport = z.infer<typeof ReadReportSchema>;
+
+export const DebugEntrySchema = z.discriminatedUnion("kind", [CallTraceSchema, ReadReportSchema]);
+export type DebugEntry = z.infer<typeof DebugEntrySchema>;

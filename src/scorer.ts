@@ -15,6 +15,7 @@ export function score(
   const user = `# Job\n${jobToText(job)}\n\n# Resume\n${resumeToText(resume)}`;
   return chatJson(
     {
+      purpose: "scorer",
       model,
       system: scorerPrompt,
       user,

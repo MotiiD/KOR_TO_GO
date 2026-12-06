@@ -33,6 +33,8 @@ export interface Progress {
   step: "tailoring" | "scoring" | "scored";
   costUsd: number;
   score?: number;
+  // How long the round took, set when it is scored.
+  ms?: number;
 }
 
 export interface BestVersion {
@@ -76,6 +78,7 @@ export async function runLoop(input: LoopInput, deps: LoopDeps): Promise<LoopRes
   try {
     for (let round = 1; round <= MAX_ROUNDS; round++) {
       const roundStart = spent;
+      const roundStartedAt = Date.now();
       if (wouldPassCap(lastTailorCost)) return finish("cost-limit");
 
       deps.onProgress({ round, step: "tailoring", costUsd: spent });
@@ -92,11 +95,12 @@ export async function runLoop(input: LoopInput, deps: LoopDeps): Promise<LoopRes
       lastScoreCost = scored.costUsd;
 
       const result = scored.value;
-      rounds.push({ round, score: result.score, costUsd: spent - roundStart });
+      const ms = Date.now() - roundStartedAt;
+      rounds.push({ round, score: result.score, costUsd: spent - roundStart, ms });
       if (!best || result.score > best.score) {
         best = { ...guarded, score: result.score, gaps: result.suggestions, round };
       }
-      deps.onProgress({ round, step: "scored", costUsd: spent, score: result.score });
+      deps.onProgress({ round, step: "scored", costUsd: spent, score: result.score, ms });
       if (result.score >= TARGET_SCORE) return finish("target-reached");
 
       previous = guarded.resume;

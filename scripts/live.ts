@@ -5,9 +5,16 @@ import {
   DEFAULT_TAILOR_MODEL,
   MAX_ROUNDS,
 } from "../src/config";
+import { callLine } from "../src/debug";
 import { formatCost } from "../src/format";
 import { runLoop } from "../src/loop";
-import { JobPostingSchema, ProfileSchema, ResumeSchema, SettingsSchema } from "../src/model";
+import {
+  JobPostingSchema,
+  ProfileSchema,
+  ResumeSchema,
+  SettingsSchema,
+  type CallTrace,
+} from "../src/model";
 import { score } from "../src/scorer";
 import { tailor } from "../src/tailor";
 
@@ -45,12 +52,18 @@ const { tailorModel, scorerModel } = settings.data;
 console.log(`Job: ${job.title} at ${job.company} (${job.location})`);
 console.log(`Models: tailor ${tailorModel}, scorer ${scorerModel}`);
 
+const opts = {
+  apiKey,
+  onCall: (trace: CallTrace) => {
+    console.log(`  ${callLine(trace)}`);
+  },
+};
 let spentBefore = 0;
 const result = await runLoop(
   { job, base, profile },
   {
-    tailor: (input) => tailor(input, tailorModel, { apiKey }),
-    score: (j, resume) => score(j, resume, scorerModel, { apiKey }),
+    tailor: (input) => tailor(input, tailorModel, opts),
+    score: (j, resume) => score(j, resume, scorerModel, opts),
     onProgress: (p) => {
       if (p.step === "scored" && p.score !== undefined) {
         const line = `Round ${p.round} of ${MAX_ROUNDS}: ${p.score}/100  ${formatCost(p.costUsd - spentBefore)}`;

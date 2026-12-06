@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { CALL_TIMEOUT_MS } from "../../src/config";
+import { CALL_TIMEOUT_MS, DEBUG_REPLY_CHARS } from "../../src/config";
 import { chatJson, LlmError } from "../../src/llm/openrouter";
+import type { CallTrace } from "../../src/model";
 import { createLlmStub, messagesOf, type StubStep } from "../helpers/llmStub";
 
 const Schema = z.object({ ok: z.boolean() });
@@ -10,6 +11,7 @@ const KEY = "sk-or-secret-key-123";
 
 function request() {
   return {
+    purpose: "tailor" as const,
     model: "tailor/model",
     system: "You are a test.",
     user: "Say ok.",
@@ -176,5 +178,125 @@ describe("chatJson", () => {
     await expect(chatJson(request(), { apiKey: KEY, fetchFn: noCost })).rejects.toThrow(
       "unexpected shape",
     );
+  });
+});
+
+describe("chatJson traces", () => {
+  async function traces(steps: StubStep[], fetchFn?: typeof fetch): Promise<CallTrace[]> {
+    const stub = createLlmStub(steps);
+    const seen: CallTrace[] = [];
+    await chatJson(request(), {
+      apiKey: KEY,
+      fetchFn: fetchFn ?? stub.fetch,
+      onCall: (trace) => seen.push(trace),
+    }).catch(() => undefined);
+    return seen;
+  }
+
+  it("reports one trace per attempt, with timing, tokens, reasoning and cost", async () => {
+    const [trace, ...rest] = await traces([
+      { ...GOOD, promptTokens: 1500, completionTokens: 300, reasoningTokens: 120 },
+    ]);
+    expect(rest).toEqual([]);
+    expect(trace).toMatchObject({
+      kind: "call",
+      purpose: "tailor",
+      model: "tailor/model",
+      attempt: 1,
+      status: 200,
+      finishReason: "stop",
+      promptTokens: 1500,
+      completionTokens: 300,
+      reasoningTokens: 120,
+      costUsd: 0.002,
+      outcome: "ok",
+      reply: "",
+    });
+    expect(trace?.ms).toBeGreaterThanOrEqual(0);
+  });
+
+  it("leaves token counts null when the response has none", async () => {
+    const noTokens: typeof fetch = () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: JSON.stringify({ ok: true }) } }],
+            usage: { cost: 0.001 },
+          }),
+        ),
+      );
+    const [trace] = await traces([], noTokens);
+    expect(trace).toMatchObject({
+      promptTokens: null,
+      completionTokens: null,
+      reasoningTokens: null,
+      finishReason: null,
+      outcome: "ok",
+    });
+  });
+
+  it("classifies each way a call can fail", async () => {
+    const timeout: typeof fetch = () => Promise.reject(new DOMException("x", "TimeoutError"));
+    const offline: typeof fetch = () => Promise.reject(new TypeError("offline"));
+    const outcomes = async (steps: StubStep[], fetchFn?: typeof fetch) =>
+      (await traces(steps, fetchFn)).map((t) => t.outcome);
+
+    expect(await outcomes([{ status: 500 }, { status: 500 }, { status: 500 }])).toEqual([
+      "http-error",
+      "http-error",
+      "http-error",
+    ]);
+    expect(await outcomes([], timeout)).toEqual(["timeout", "timeout", "timeout"]);
+    expect(await outcomes([], offline)).toEqual(["network", "network", "network"]);
+    expect(await outcomes([{ rawContent: "not json" }, GOOD])).toEqual(["bad-json", "ok"]);
+    expect(await outcomes([{ content: { wrong: 1 } }, GOOD])).toEqual(["bad-format", "ok"]);
+    expect(await outcomes([{ rawContent: `{"ok":tr`, finishReason: "length" }, GOOD])).toEqual([
+      "truncated",
+      "ok",
+    ]);
+  });
+
+  it("names the cause of a failure in the trace", async () => {
+    const [bad, truncated] = [
+      (await traces([{ content: { wrong: 1 } }]))[0],
+      (await traces([{ rawContent: `{"ok":tr`, finishReason: "length" }]))[0],
+    ];
+    expect(bad?.detail).toContain("ok:");
+    expect(bad?.status).toBe(200);
+    expect(truncated?.finishReason).toBe("length");
+    expect(truncated?.detail).toBe("The model ran out of tokens before it finished (limit 100)");
+  });
+
+  it("keeps the reply of a failed call but not of a good one", async () => {
+    const [good] = await traces([GOOD]);
+    expect(good?.reply).toBe("");
+    const [bad] = await traces([{ rawContent: "oops, not json" }]);
+    expect(bad?.reply).toBe("oops, not json");
+  });
+
+  it("cuts a long reply to the debug limit", async () => {
+    const [trace] = await traces([{ rawContent: "y".repeat(DEBUG_REPLY_CHARS + 500) }]);
+    expect(trace?.reply).toHaveLength(DEBUG_REPLY_CHARS);
+  });
+
+  it("never holds the API key or anything from the request", async () => {
+    const secret = "SECRET-RESUME-LINE-4711";
+    const stub = createLlmStub([{ status: 401 }, { content: { wrong: 1 } }, { rawContent: "no" }]);
+    const seen: CallTrace[] = [];
+    await chatJson(
+      { ...request(), user: secret },
+      { apiKey: KEY, fetchFn: stub.fetch, onCall: (t) => seen.push(t) },
+    ).catch(() => undefined);
+    const offline: typeof fetch = () => Promise.reject(new TypeError(`failed with ${KEY}`));
+    await chatJson(
+      { ...request(), user: secret },
+      { apiKey: KEY, fetchFn: offline, onCall: (t) => seen.push(t) },
+    ).catch(() => undefined);
+
+    expect(seen.length).toBeGreaterThanOrEqual(6);
+    const text = JSON.stringify(seen);
+    expect(text).not.toContain(secret);
+    expect(text).not.toContain("You are a test.");
+    expect(text).not.toContain(KEY);
   });
 });

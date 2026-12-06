@@ -1,11 +1,13 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
+import { traceSink } from "../src/debug";
 import { keepAlive } from "../src/keepalive";
 import { runLoop } from "../src/loop";
 import { StartRunRequestSchema } from "../src/messages";
 import { createRunner } from "../src/runner";
 import { score } from "../src/scorer";
 import {
+  appendDebugEntry,
   getProfile,
   getResumes,
   getRun,
@@ -26,7 +28,7 @@ export default defineBackground(() => {
     saveRun,
     saveHistoryRecord,
     executeLoop: (input, settings, onProgress) => {
-      const opts = { apiKey: settings.apiKey };
+      const opts = { apiKey: settings.apiKey, onCall: traceSink(settings, appendDebugEntry) };
       return runLoop(input, {
         tailor: (tailorInput) => tailor(tailorInput, settings.tailorModel, opts),
         score: (job, resume) => score(job, resume, settings.scorerModel, opts),

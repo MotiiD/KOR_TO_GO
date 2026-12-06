@@ -2,6 +2,8 @@
 
 Build 1 (Tailor) is built on the branch `build/tailor`, all 6 phases. What is left is Matvey's own checks with a real key and real pages (see the end of this file).
 
+Build 3 (Improvements, `docs/PLAN_IMPROVEMENTS.md`) is in progress on `build/improvements`. Phase 1 (debug mode and timing) is built. The sections "Improvements: progress" and "Speed baseline" at the end of this file are kept up to date as it goes.
+
 ## Running it
 
 ```powershell
@@ -48,3 +50,11 @@ Decisions 1 to 4 in `docs/PLAN.md` section 10 were settled. Decisions 5 to 10 we
 - A real run from the side panel, closing and reopening the panel mid-run (phase 5).
 - The Greenhouse, Lever and LinkedIn pages in Chrome, especially LinkedIn while signed in (phase 3).
 - A real DOCX opened in Word and a real PDF in Chrome's viewer (phase 6), and the manual toolbar click of phase 1.
+
+## Improvements: progress
+
+- Phase 1, debug mode and timing: built. Settings has a "Debug mode" switch (off by default). While it is on, every model call (time, tokens, reasoning tokens, cost, outcome, the first 3000 characters of the reply when the call failed) and every page read is kept in `debugLog` (50 entries, newest first), shown in a Debug tab with "Copy report" and "Clear log". The log never holds the key or the request. The Job screen shows seconds per round while debug is on, and `npm run live` prints one line per call.
+
+## Speed baseline
+
+Waiting for Matvey: run `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` once with the current defaults (needs `OPENROUTER_API_KEY` in `.env`) and paste the per-call lines here with the date. This is the "before" for phases 2 and 3.

@@ -1,6 +1,8 @@
 import { browser } from "wxt/browser";
 import { z } from "zod";
+import { DEBUG_LOG_MAX } from "./config";
 import {
+  DebugEntrySchema,
   defaultSettings,
   emptyProfile,
   FlagSchema,
@@ -9,6 +11,7 @@ import {
   ResumeSchema,
   RunSchema,
   SettingsSchema,
+  type DebugEntry,
   type Flag,
   type HistoryRecord,
   type HistoryStatus,
@@ -48,6 +51,12 @@ const runRecord: StoredRecord<Run | null> = {
   key: "run",
   schema: RunSchema.nullable(),
   fallback: null,
+};
+
+const debugLogRecord: StoredRecord<DebugEntry[]> = {
+  key: "debugLog",
+  schema: z.array(DebugEntrySchema),
+  fallback: [],
 };
 
 function parseStored<T>(record: StoredRecord<T>, value: unknown): T {
@@ -152,4 +161,16 @@ export const getRun = () => read(runRecord);
 export const watchRun = (onChange: (run: Run | null) => void) => watch(runRecord, onChange);
 export async function saveRun(run: Run | null): Promise<void> {
   await write(runRecord, RunSchema.nullable().parse(run));
+}
+
+// Newest first and capped, so the log can't grow without end. Two writers can race and lose an entry, which a debug log tolerates.
+export const getDebugLog = () => read(debugLogRecord);
+export const watchDebugLog = (onChange: (log: DebugEntry[]) => void) =>
+  watch(debugLogRecord, onChange);
+export async function appendDebugEntry(entry: DebugEntry): Promise<void> {
+  const log = await getDebugLog();
+  await write(debugLogRecord, [DebugEntrySchema.parse(entry), ...log].slice(0, DEBUG_LOG_MAX));
+}
+export async function clearDebugLog(): Promise<void> {
+  await write(debugLogRecord, []);
 }

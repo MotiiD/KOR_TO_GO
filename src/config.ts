@@ -24,3 +24,6 @@ export const SCORER_MAX_TOKENS = 1000;
 export const PDF_PAGE_SIZE: [number, number] = [595.28, 841.89];
 
 export const SAME_MODELS_MESSAGE = "The tailor and the scorer must be different models";
+
+export const DEBUG_LOG_MAX = 50;
+export const DEBUG_REPLY_CHARS = 3000;

@@ -76,7 +76,7 @@ CallTrace = {
   costUsd: number;
   outcome: "ok" | "http-error" | "timeout" | "network" | "bad-json" | "bad-format" | "truncated";
   detail: string;                           // the Zod issue or the error message, never the request
-  reply: string;                            // the first DEBUG_REPLY_CHARS of the model's text
+  reply: string;                            // failed calls only: the first DEBUG_REPLY_CHARS of the model's text
 }
 ReadReport = {
   kind: "read"; at: string; url: string;
@@ -225,17 +225,17 @@ The `report` is always present so the Debug tab can show a successful read too. 
 
 Builds: `Settings.debug`, `CallTrace` and `ReadReport` types, `opts.onCall` in `chatJson`, the `debugLog` storage record, the Debug tab, `debugReport.ts`, timing in `live.ts`.
 
-- [ ] `SettingsSchema` parses stored settings without `debug` as `debug: false`; a model test covers it.
-- [ ] `chatJson` calls `onCall` once per attempt. Unit tests with the stub cover each outcome: `ok`, `http-error` (401, 402, 500), `timeout`, `network`, `bad-json`, `bad-format`, `truncated` (stub reply with `finish_reason: "length"`). Each trace has `ms`, `status`, tokens (null when the response has none) and `costUsd`.
-- [ ] A unit test serializes every trace from the cases above and asserts the API key string and a string from the request (a resume bullet) appear in none of them.
-- [ ] `reply` is cut to `DEBUG_REPLY_CHARS`.
-- [ ] Storage: `appendDebugEntry` puts the newest first and keeps 50 (unit test appends 60); `clearDebugLog` empties it; `watchDebugLog` fires.
-- [ ] With the switch off the background writes nothing (runner test with a fake); with it on, a run writes one trace per attempt.
-- [ ] Debug tab: hidden when off, shown when on (e2e). Lists the calls of a stubbed run with model, ms, tokens, cost and outcome. "Clear log" empties it. "Copy report" shows `Copied`; the text builder `debugReport.ts` is unit-tested and its output contains no key.
-- [ ] The Job screen shows seconds per round only with debug on (e2e both ways).
-- [ ] `npm run live` prints for every call: purpose, model, attempt, seconds, tokens in and out (and reasoning), cost. Check by running it against a stub in a unit test of the formatter, and once for real (see next item).
+- [x] `SettingsSchema` parses stored settings without `debug` as `debug: false`; a model test covers it.
+- [x] `chatJson` calls `onCall` once per attempt. Unit tests with the stub cover each outcome: `ok`, `http-error` (401, 402, 500), `timeout`, `network`, `bad-json`, `bad-format`, `truncated` (stub reply with `finish_reason: "length"`). Each trace has `ms`, `status`, tokens (null when the response has none) and `costUsd`.
+- [x] A unit test serializes every trace from the cases above and asserts the API key string and a string from the request (a resume bullet) appear in none of them.
+- [x] `reply` is cut to `DEBUG_REPLY_CHARS`.
+- [x] Storage: `appendDebugEntry` puts the newest first and keeps 50 (unit test appends 60); `clearDebugLog` empties it; `watchDebugLog` fires.
+- [x] With the switch off the background writes nothing (runner test with a fake); with it on, a run writes one trace per attempt.
+- [x] Debug tab: hidden when off, shown when on (e2e). Lists the calls of a stubbed run with model, ms, tokens, cost and outcome. "Clear log" empties it. "Copy report" shows `Copied`; the text builder `debugReport.ts` is unit-tested and its output contains no key.
+- [x] The Job screen shows seconds per round only with debug on (e2e both ways).
+- [x] `npm run live` prints for every call: purpose, model, attempt, seconds, tokens in and out (and reasoning), cost. Check by running it against a stub in a unit test of the formatter, and once for real (see next item).
 - [ ] Matvey runs `npm run live -- --job tests/fixtures/jobs/backend-developer-berlin.json` once with the current defaults. The numbers go into `docs/STATUS.md` under "Speed baseline" with the date. This is the "before".
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ### Phase 2: Replies that parse, and faster calls (items 3 and 2)
 
@@ -374,4 +374,4 @@ Each is built as proposed unless Matvey says otherwise.
 7. **Reasoning effort `low`** on both calls. It is the one speed lever that may lower quality, so phase 2 and 3's live runs show its effect before it stays.
 8. **Defaults for models** are chosen after the phase 3 comparison, by you.
 9. **No LLM-assisted reading of unknown pages.** An unknown site that the generic reader can't parse gets the paste form, as today. Adding a model call to extract the job is possible later, with a cost per read.
-10. **The debug log keeps raw model replies** (first 3000 characters of each, 50 entries), which include resume text, in `chrome.storage.local` only. "Clear log" removes them; turning the switch off stops recording but doesn't delete.
+10. **The debug log keeps the raw reply of failed calls** (first 3000 characters, 50 entries), in `chrome.storage.local` only. A good reply is the rewritten resume, so it isn't kept. (Changed during phase 1 after review; the first version of this plan kept every reply.) "Clear log" removes them; turning the switch off stops recording but doesn't delete.

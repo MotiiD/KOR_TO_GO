@@ -1,13 +1,18 @@
 import { useState } from "react";
+import { getSettings, watchSettings } from "../../src/storage";
 import type { JobPosting } from "../../src/model";
 import { HistoryScreen } from "./screens/HistoryScreen";
 import { JobScreen } from "./screens/JobScreen";
 import { ResumesScreen } from "./screens/ResumesScreen";
+import { DebugScreen } from "./screens/DebugScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
-import { TABS, type Tab } from "./tabs";
+import { useStored } from "./hooks/useStored";
+import { visibleTabs, type Tab } from "./tabs";
 
 export function App() {
   const [tab, setTab] = useState<Tab>("Job");
+  const { value: settings } = useStored(getSettings, watchSettings);
+  const debug = settings?.debug ?? false;
   // A job opened from History, shown in the Job tab instead of the page the browser is on.
   const [openJob, setOpenJob] = useState<JobPosting | null>(null);
 
@@ -15,7 +20,7 @@ export function App() {
     <>
       <header className="header">Resume Tailor</header>
       <nav className="tabs" role="tablist">
-        {TABS.map((name) => (
+        {visibleTabs(debug).map((name) => (
           <button
             key={name}
             role="tab"
@@ -49,6 +54,7 @@ export function App() {
           />
         )}
         {tab === "Settings" && <SettingsScreen />}
+        {tab === "Debug" && debug && <DebugScreen />}
       </main>
     </>
   );

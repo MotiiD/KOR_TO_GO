@@ -140,6 +140,16 @@ function SettingsForm({ profile, settings }: { profile: Profile; settings: Setti
         }}
       />
 
+      <label className="row">
+        <input
+          type="checkbox"
+          checked={settingsDraft.debug}
+          onChange={(e) => {
+            updateSettings({ debug: e.target.checked });
+          }}
+        />
+        Debug mode
+      </label>
       {message && (
         <p className={message.kind === "error" ? "error" : undefined} role="status">
           {message.text}

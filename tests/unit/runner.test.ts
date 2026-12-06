@@ -10,10 +10,10 @@ const request = { type: "start-run", job, resumeId: "resume-backend" } as const;
 const PROGRESS: Progress[] = [
   { round: 1, step: "tailoring", costUsd: 0 },
   { round: 1, step: "scoring", costUsd: 0.002 },
-  { round: 1, step: "scored", costUsd: 0.004, score: 72 },
+  { round: 1, step: "scored", costUsd: 0.004, score: 72, ms: 3000 },
   { round: 2, step: "tailoring", costUsd: 0.004 },
   { round: 2, step: "scoring", costUsd: 0.006 },
-  { round: 2, step: "scored", costUsd: 0.008, score: 85 },
+  { round: 2, step: "scored", costUsd: 0.008, score: 85, ms: 4000 },
 ];
 
 function loopResult(overrides: Partial<LoopResult> = {}): LoopResult {
@@ -28,8 +28,8 @@ function loopResult(overrides: Partial<LoopResult> = {}): LoopResult {
       round: 2,
     },
     rounds: [
-      { round: 1, score: 72, costUsd: 0.004 },
-      { round: 2, score: 85, costUsd: 0.004 },
+      { round: 1, score: 72, costUsd: 0.004, ms: 3000 },
+      { round: 2, score: 85, costUsd: 0.004, ms: 4000 },
     ],
     costUsd: 0.008,
     error: null,
@@ -153,7 +153,7 @@ describe("runner.start", () => {
       "target-reached:2:2",
     ]);
     expect(state.run).toMatchObject({ status: "target-reached", costUsd: 0.008, error: null });
-    expect(state.saved[3]?.rounds[0]).toMatchObject({ round: 1, score: 72 });
+    expect(state.saved[3]?.rounds[0]).toMatchObject({ round: 1, score: 72, ms: 3000 });
     expect(state.saved[3]?.rounds[0]?.costUsd).toBeCloseTo(0.004);
 
     expect(state.history).toHaveLength(1);

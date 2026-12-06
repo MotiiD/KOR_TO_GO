@@ -42,6 +42,7 @@ export function tailor(
 ): Promise<ChatResult<TailorReply>> {
   return chatJson(
     {
+      purpose: "tailor",
       model,
       system: tailorPrompt,
       user: userMessage(input),

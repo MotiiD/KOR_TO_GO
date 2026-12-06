@@ -20,7 +20,7 @@ describe("displayState", () => {
     const run = makeRun({
       status: "scoring",
       round: 3,
-      rounds: [{ round: 3, score: 74, costUsd: 0.01 }],
+      rounds: [{ round: 3, score: 74, costUsd: 0.01, ms: 2000 }],
     });
     expect(displayState(run, undefined)).toEqual({ label: "Round 3 of 5: 74/100", tone: "action" });
   });

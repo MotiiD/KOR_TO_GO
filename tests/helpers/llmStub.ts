@@ -5,6 +5,10 @@ export interface StubStep {
   costUsd?: number;
   status?: number;
   rawContent?: string;
+  finishReason?: string;
+  promptTokens?: number;
+  completionTokens?: number;
+  reasoningTokens?: number;
 }
 
 export interface StubCall {
@@ -23,11 +27,31 @@ export interface LlmStub {
   fetch: typeof fetch;
 }
 
-export function chatCompletion(content: string, costUsd: number): unknown {
+export function chatCompletion(
+  content: string,
+  costUsd: number,
+  extras: Omit<StubStep, "content" | "costUsd" | "status" | "rawContent"> = {},
+): unknown {
+  const completion = extras.completionTokens ?? 100;
+  const prompt = extras.promptTokens ?? 100;
   return {
     id: "gen-stub",
-    choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
-    usage: { prompt_tokens: 100, completion_tokens: 100, total_tokens: 200, cost: costUsd },
+    choices: [
+      {
+        index: 0,
+        message: { role: "assistant", content },
+        finish_reason: extras.finishReason ?? "stop",
+      },
+    ],
+    usage: {
+      prompt_tokens: prompt,
+      completion_tokens: completion,
+      total_tokens: prompt + completion,
+      cost: costUsd,
+      ...(extras.reasoningTokens === undefined
+        ? {}
+        : { completion_tokens_details: { reasoning_tokens: extras.reasoningTokens } }),
+    },
   };
 }
 
@@ -63,7 +87,7 @@ export function createLlmStub(steps: StubStep[]): LlmStub {
       return { status: step.status, body: { error: { message: "stub error" } } };
     }
     const content = step.rawContent ?? JSON.stringify(step.content);
-    return { status: 200, body: chatCompletion(content, step.costUsd ?? 0.001) };
+    return { status: 200, body: chatCompletion(content, step.costUsd ?? 0.001, step) };
   };
 
   const stubFetch: typeof fetch = (_input, init) => {

@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatCost, formatDate, scoreTone, splitLines } from "../../src/format";
+import { formatCost, formatDate, formatSeconds, scoreTone, splitLines } from "../../src/format";
 
 describe("format", () => {
   it("formats cost with 3 decimals", () => {
     expect(formatCost(0.0344)).toBe("$0.034");
     expect(formatCost(0)).toBe("$0.000");
+  });
+
+  it("formats durations in seconds", () => {
+    expect(formatSeconds(900)).toBe("0.9 s");
+    expect(formatSeconds(4200)).toBe("4.2 s");
+    expect(formatSeconds(31400)).toBe("31 s");
   });
 
   it("formats dates like 2 Dec 2026", () => {

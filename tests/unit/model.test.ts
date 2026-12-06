@@ -5,6 +5,7 @@ import {
   HistoryRecordSchema,
   JobPostingSchema,
   ResumeSchema,
+  RoundSchema,
   SettingsSchema,
 } from "../../src/model";
 import { makeJob, makeResume, makeSettings } from "../helpers/factories";
@@ -22,6 +23,16 @@ describe("model", () => {
     expect(SettingsSchema.safeParse({ ...makeSettings(), outputFormat: "odt" }).success).toBe(
       false,
     );
+  });
+
+  it("loads settings saved before the debug switch as debug off", () => {
+    const old = { apiKey: "k", tailorModel: "a", scorerModel: "b" };
+    expect(SettingsSchema.parse(old).debug).toBe(false);
+    expect(SettingsSchema.parse(makeSettings({ debug: true })).debug).toBe(true);
+  });
+
+  it("loads rounds saved before rounds were timed with a duration of 0", () => {
+    expect(RoundSchema.parse({ round: 1, score: 70, costUsd: 0.01 }).ms).toBe(0);
   });
 
   it("trims the API key", () => {

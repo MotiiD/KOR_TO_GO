@@ -61,6 +61,14 @@ describe("runLoop", () => {
     expect(result.best).toMatchObject({ score: 85, round: 2, gaps: ["suggestion after 85"] });
   });
 
+  it("times each round and reports it with the score", async () => {
+    const run = scripted({ scores: [72, 85] });
+    const result = await runLoop(input, run.deps);
+    expect(result.rounds.every((r) => r.ms >= 0)).toBe(true);
+    const scored = run.progress.filter((p) => p.step === "scored");
+    expect(scored.map((p) => p.ms)).toEqual(result.rounds.map((r) => r.ms));
+  });
+
   it("stops after 5 rounds of 70 and keeps the best", async () => {
     const run = scripted({ scores: [70, 70, 70, 70, 70] });
     const result = await runLoop(input, run.deps);

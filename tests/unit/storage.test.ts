@@ -1,11 +1,14 @@
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SAME_MODELS_MESSAGE } from "../../src/config";
-import type { HistoryRecord, Run } from "../../src/model";
+import { DEBUG_LOG_MAX, SAME_MODELS_MESSAGE } from "../../src/config";
+import type { DebugEntry, HistoryRecord, Run } from "../../src/model";
 import {
+  appendDebugEntry,
+  clearDebugLog,
   deleteResume,
   findHistoryByUrl,
+  getDebugLog,
   getHistory,
   getProfile,
   getResumes,
@@ -18,6 +21,7 @@ import {
   saveSettings,
   setHistoryStatus,
   updateFlags,
+  watchDebugLog,
   watchRun,
 } from "../../src/storage";
 import {
@@ -169,5 +173,37 @@ describe("storage", () => {
     stop();
     await saveRun(null);
     expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  describe("debug log", () => {
+    const entry = (i: number): DebugEntry => ({
+      kind: "read",
+      at: `2026-12-06T10:00:${String(i % 60).padStart(2, "0")}Z`,
+      url: `https://example.com/${i}`,
+      adapter: null,
+      script: "answered",
+      waitedMs: 0,
+      probes: [],
+      outcome: "read",
+    });
+
+    it("is empty at first, keeps the newest first and caps at 50", async () => {
+      expect(await getDebugLog()).toEqual([]);
+      for (let i = 0; i < 60; i++) await appendDebugEntry(entry(i));
+      const log = await getDebugLog();
+      expect(log).toHaveLength(DEBUG_LOG_MAX);
+      expect(log[0]).toEqual(entry(59));
+      expect(log.at(-1)).toEqual(entry(10));
+    });
+
+    it("clears and notifies watchers", async () => {
+      const seen = vi.fn();
+      const stop = watchDebugLog(seen);
+      await appendDebugEntry(entry(1));
+      await clearDebugLog();
+      expect(await getDebugLog()).toEqual([]);
+      expect(seen).toHaveBeenLastCalledWith([]);
+      stop();
+    });
   });
 });

@@ -114,7 +114,7 @@ export function makeHistoryRecord(overrides: Partial<HistoryRecord> = {}): Histo
     score: 82,
     gaps: [],
     costUsd: 0.02,
-    rounds: [{ round: 1, score: 82, costUsd: 0.02 }],
+    rounds: [{ round: 1, score: 82, costUsd: 0.02, ms: 1000 }],
     outcome: "target-reached",
     error: null,
     flags: [],
