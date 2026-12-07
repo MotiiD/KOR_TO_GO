@@ -403,21 +403,62 @@ describe("chatJson replies and retries", () => {
   });
 
   it("explains a 404 that means no provider supports the model's structured output", async () => {
-    const noEndpoints: typeof fetch = () =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({
-            error: { message: "No endpoints found that can handle the requested parameters" },
-          }),
-          { status: 404 },
-        ),
-      );
-    const error = await chatJson(request(), { apiKey: KEY, fetchFn: noEndpoints }).catch(
+    const stub = noEndpointsStub(Infinity);
+    const error = await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch }).catch(
       (e: unknown) => e,
     );
     expect(error).toMatchObject({
       message: "No provider for this model supports structured output. Pick another model.",
     });
+  });
+
+  // OpenRouter answers 404 "No endpoints found" when a model rejects a parameter and require_parameters is set.
+  function noEndpointsStub(rejections: number) {
+    const real = createLlmStub([GOOD]);
+    const bodies: unknown[] = [];
+    const fetchFn: typeof fetch = (input, init) => {
+      bodies.push(JSON.parse(bodyText(init)));
+      if (bodies.length <= rejections) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: { message: "No endpoints found that can handle the requested parameters" },
+            }),
+            { status: 404 },
+          ),
+        );
+      }
+      return real.fetch(input, init);
+    };
+    return { fetch: fetchFn, bodies };
+  }
+
+  const fallbacks: [string, number, { reasoning: boolean; temperature: boolean }][] = [
+    ["a model with no reasoning", 1, { reasoning: false, temperature: true }],
+    ["a model with no temperature", 2, { reasoning: true, temperature: false }],
+    ["a model with neither", 3, { reasoning: false, temperature: false }],
+  ];
+  for (const [name, rejections, expected] of fallbacks) {
+    it(`sends the call again without the parameter ${name} rejects, as one attempt`, async () => {
+      const stub = noEndpointsStub(rejections);
+      const result = await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+      expect(result).toEqual({ value: { ok: true }, costUsd: 0.002, attempts: 1 });
+      expect(stub.bodies).toHaveLength(rejections + 1);
+      const last = z.looseObject({}).parse(stub.bodies[rejections]);
+      expect("reasoning" in last).toBe(expected.reasoning);
+      expect("temperature" in last).toBe(expected.temperature);
+    });
+  }
+
+  it("keeps require_parameters on every variant, so the schema is never ignored", async () => {
+    const stub = noEndpointsStub(3);
+    await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+    for (const body of stub.bodies) {
+      expect(body).toMatchObject({
+        provider: { require_parameters: true },
+        response_format: { type: "json_schema" },
+      });
+    }
   });
 
   it("sends a closed JSON schema without $schema, even for a schema with transforms", async () => {
@@ -491,6 +532,7 @@ describe("listModels", () => {
     expect(models.map((m) => m.id)).toEqual([
       "anthropic/claude-haiku-5.5",
       "google/gemini-3.1-flash-lite",
+      "google/gemini-3.5-flash-lite",
       "openai/gpt-4.1-mini",
     ]);
     const haiku = models[0];

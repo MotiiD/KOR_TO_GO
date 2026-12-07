@@ -72,15 +72,20 @@ type Attempt<T> =
   | { ok: true; value: T; costUsd: number; trace: TraceFields }
   | { ok: false; message: string; costUsd: number; trace: TraceFields };
 
+const ErrorBodySchema = z.object({ error: z.object({ message: z.string() }) });
+
+function isNoEndpoints(status: number, bodyText: string): boolean {
+  const parsed = ErrorBodySchema.safeParse(safeJson(bodyText));
+  return status === 404 && parsed.success && /no endpoints/i.test(parsed.data.error.message);
+}
+
 function httpMessage(status: number, bodyText: string): string {
   if (status === 401) return "OpenRouter rejected the API key";
   if (status === 402) return "Your OpenRouter credits ran out";
-  const parsed = z
-    .object({ error: z.object({ message: z.string() }) })
-    .safeParse(safeJson(bodyText));
-  if (status === 404 && parsed.success && /no endpoints/i.test(parsed.data.error.message)) {
+  if (isNoEndpoints(status, bodyText)) {
     return "No provider for this model supports structured output. Pick another model.";
   }
+  const parsed = ErrorBodySchema.safeParse(safeJson(bodyText));
   const detail = parsed.success ? `: ${parsed.data.error.message.slice(0, 200)}` : "";
   return `OpenRouter returned HTTP ${status}${detail}`;
 }
@@ -138,7 +143,23 @@ function closeObjects(node: unknown): unknown {
   return "properties" in closed ? { ...closed, additionalProperties: false } : closed;
 }
 
-function requestBody<T>(req: ChatRequest<T>, user: string): string {
+type OptionalParameter = "reasoning" | "temperature";
+
+// With require_parameters, OpenRouter finds no endpoint for a model that rejects any parameter we send:
+// gpt-4.1-mini has no reasoning, claude-haiku-5.5 takes no temperature. A 404 is not billed, so the call
+// is sent again with fewer parameters until a model accepts it.
+const PARAMETER_FALLBACKS: readonly (readonly OptionalParameter[])[] = [
+  [],
+  ["reasoning"],
+  ["temperature"],
+  ["reasoning", "temperature"],
+];
+
+function requestBody<T>(
+  req: ChatRequest<T>,
+  user: string,
+  omit: readonly OptionalParameter[],
+): string {
   // The input side, because the reply schemas normalize what the model sends (a transform has no JSON schema).
   const jsonSchema = Object.fromEntries(
     Object.entries(z.toJSONSchema(req.schema, { io: "input" })).filter(
@@ -151,7 +172,7 @@ function requestBody<T>(req: ChatRequest<T>, user: string): string {
       { role: "system", content: req.system },
       { role: "user", content: user },
     ],
-    temperature: req.temperature,
+    temperature: omit.includes("temperature") ? undefined : req.temperature,
     max_tokens: req.maxTokens,
     response_format: {
       type: "json_schema",
@@ -160,7 +181,7 @@ function requestBody<T>(req: ChatRequest<T>, user: string): string {
     usage: { include: true },
     // Only providers that really support json_schema, or the schema may be ignored.
     provider: { require_parameters: true },
-    reasoning: { effort: REASONING_EFFORT },
+    reasoning: omit.includes("reasoning") ? undefined : { effort: REASONING_EFFORT },
   });
 }
 
@@ -200,22 +221,25 @@ async function attemptOnce<T>(
     trace: { ...NO_USAGE, ms: elapsed(), outcome, detail: message, ...fields },
   });
 
-  let status: number;
-  let bodyText: string;
+  let status = 0;
+  let bodyText = "";
   try {
-    const response = await fetchFn(`${BASE_URL}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "X-Title": "Resume Tailor",
-      },
-      body: requestBody(req, user),
-      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-    });
-    status = response.status;
-    // The timeout also covers reading the body, so that read belongs inside the same try.
-    bodyText = await response.text();
+    for (const omit of PARAMETER_FALLBACKS) {
+      const response = await fetchFn(`${BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "X-Title": "Resume Tailor",
+        },
+        body: requestBody(req, user, omit),
+        signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+      });
+      status = response.status;
+      // The timeout also covers reading the body, so that read belongs inside the same try.
+      bodyText = await response.text();
+      if (!isNoEndpoints(status, bodyText)) break;
+    }
   } catch (e) {
     const timedOut = e instanceof DOMException && e.name === "TimeoutError";
     return timedOut

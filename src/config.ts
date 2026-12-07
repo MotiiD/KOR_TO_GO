@@ -9,7 +9,7 @@ export const MAX_SUGGESTIONS = 8;
 
 export const CLOSE_SCORE = 60;
 
-export const DEFAULT_TAILOR_MODEL = "openai/gpt-4.1-mini";
+export const DEFAULT_TAILOR_MODEL = "google/gemini-3.5-flash-lite";
 export const DEFAULT_SCORER_MODEL = "google/gemini-3.1-flash-lite";
 
 export const OUTPUT_FORMATS = ["docx", "pdf"] as const;

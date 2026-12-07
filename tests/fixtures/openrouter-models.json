@@ -19,6 +19,12 @@
       "supported_parameters": ["reasoning", "response_format", "structured_outputs"]
     },
     {
+      "id": "google/gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash Lite",
+      "pricing": { "prompt": "0.0000003", "completion": "0.0000025" },
+      "supported_parameters": ["reasoning", "temperature", "response_format", "structured_outputs"]
+    },
+    {
       "id": "example/no-structured-output",
       "name": "No structured output",
       "pricing": { "prompt": "0.000001", "completion": "0.000002" },

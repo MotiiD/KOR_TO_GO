@@ -24,7 +24,7 @@ test("settings and profile persist after a reload and never reach storage.sync",
 
   const key = panel.getByLabel("OpenRouter API key");
   await expect(key).toHaveAttribute("type", "password");
-  await expect(panel.getByLabel("Tailor model")).toHaveValue("openai/gpt-4.1-mini");
+  await expect(panel.getByLabel("Tailor model")).toHaveValue("google/gemini-3.5-flash-lite");
 
   await panel.getByLabel("Full name").fill("Alex Rivera");
   await panel.getByLabel("Cities I'm willing to work in").fill("Berlin\nLisbon");
@@ -57,7 +57,7 @@ test("the model fields suggest models that support structured output, with price
   await panel.getByRole("tab", { name: "Settings" }).click();
 
   const options = panel.locator("#model-options option");
-  await expect(options).toHaveCount(3);
+  await expect(options).toHaveCount(4);
   await expect(options.first()).toHaveAttribute("value", "anthropic/claude-haiku-5.5");
   await expect(options.first()).toHaveText("$0.10 in / $0.50 out per 1M tokens");
   await expect(
@@ -69,7 +69,7 @@ test("the model fields suggest models that support structured output, with price
 test("a model that is not in the list still saves, with a warning", async ({ openPanel }) => {
   const panel = await openPanel();
   await panel.getByRole("tab", { name: "Settings" }).click();
-  await expect(panel.locator("#model-options option")).toHaveCount(3);
+  await expect(panel.locator("#model-options option")).toHaveCount(4);
 
   await panel.getByLabel("Tailor model").fill("brand-new/model");
   await panel.getByRole("button", { name: "Save" }).click();
@@ -101,7 +101,7 @@ test("when the model list can't be loaded the fields are plain inputs, Save work
   await routeModelList(context, "ok");
   await panel.getByRole("tab", { name: "Job" }).click();
   await panel.getByRole("tab", { name: "Settings" }).click();
-  await expect(panel.locator("#model-options option")).toHaveCount(3);
+  await expect(panel.locator("#model-options option")).toHaveCount(4);
 });
 test("Use recommended models puts both defaults back", async ({ openPanel }) => {
   const panel = await openPanel();
@@ -110,7 +110,7 @@ test("Use recommended models puts both defaults back", async ({ openPanel }) => 
   await panel.getByLabel("Scorer model").fill("scorer/model");
 
   await panel.getByRole("button", { name: "Use recommended models" }).click();
-  await expect(panel.getByLabel("Tailor model")).toHaveValue("openai/gpt-4.1-mini");
+  await expect(panel.getByLabel("Tailor model")).toHaveValue("google/gemini-3.5-flash-lite");
   await expect(panel.getByLabel("Scorer model")).toHaveValue("google/gemini-3.1-flash-lite");
 });
 
