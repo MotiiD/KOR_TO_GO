@@ -8,7 +8,14 @@ import {
   RoundSchema,
   SettingsSchema,
 } from "../../src/model";
-import { makeJob, makeResume, makeSettings } from "../helpers/factories";
+import {
+  makeFullResume,
+  makeHistoryRecord,
+  makeJob,
+  makeResume,
+  makeSettings,
+  withoutSections,
+} from "../helpers/factories";
 
 describe("model", () => {
   it("parses a valid resume, job and settings", () => {
@@ -79,5 +86,61 @@ describe("model", () => {
 
   it("requires every history field", () => {
     expect(HistoryRecordSchema.safeParse({ url: "x" }).success).toBe(false);
+  });
+
+  describe("resume sections", () => {
+    it("loads a resume saved before the sections existed, with them empty", () => {
+      const parsed = ResumeSchema.parse(withoutSections(makeResume()));
+      expect(parsed.projects).toEqual([]);
+      expect(parsed.certifications).toEqual([]);
+      expect(parsed.languages).toEqual([]);
+    });
+
+    it("loads a history record whose resumes have no sections", () => {
+      const record = makeHistoryRecord();
+      const old = {
+        ...record,
+        baseResume: withoutSections(record.baseResume),
+        finalResume: withoutSections(record.finalResume),
+      };
+      const parsed = HistoryRecordSchema.parse(old);
+      expect(parsed.finalResume.projects).toEqual([]);
+    });
+
+    it("keeps the sections of a full resume", () => {
+      const resume = ResumeSchema.parse(makeFullResume());
+      expect(resume.projects.map((p) => p.name)).toEqual(["Route Planner", "Invoice Bot"]);
+      expect(resume.certifications).toHaveLength(2);
+      expect(resume.languages.map((l) => l.name)).toEqual(["English", "Portuguese", "Spanish"]);
+    });
+
+    it("needs a bullet in a project, a name in each entry and an issuer in a certification", () => {
+      const full = makeFullResume();
+      const message = (resume: object) => {
+        const result = ResumeSchema.safeParse(resume);
+        return result.success ? null : result.error.issues[0]?.message;
+      };
+      expect(message({ ...full, projects: [{ ...full.projects[0], bullets: [] }] })).toBe(
+        "Add at least one bullet",
+      );
+      expect(message({ ...full, projects: [{ ...full.projects[0], name: " " }] })).toBe("Required");
+      expect(message({ ...full, certifications: [{ ...full.certifications[0], name: "" }] })).toBe(
+        "Required",
+      );
+      expect(
+        message({ ...full, certifications: [{ ...full.certifications[0], issuer: "" }] }),
+      ).toBe("Required");
+      expect(message({ ...full, languages: [{ ...full.languages[0], name: "" }] })).toBe(
+        "Required",
+      );
+    });
+
+    it("allows an empty link, date and level", () => {
+      const full = makeFullResume();
+      expect(ResumeSchema.safeParse(full).success).toBe(true);
+      expect(full.projects[1]?.link).toBe("");
+      expect(full.certifications[1]?.date).toBe("");
+      expect(full.languages[2]?.level).toBe("");
+    });
   });
 });

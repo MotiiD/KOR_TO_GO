@@ -44,9 +44,39 @@ export function resumeToLines(resume: Resume): ResumeLine[] {
     lines.push(entryLine(entry.title, entry.employer, entry.start, entry.end));
     for (const bullet of entry.bullets) lines.push({ kind: "bullet", text: bullet.text });
   }
+  if (resume.projects.length > 0) lines.push({ kind: "heading", text: "PROJECTS" });
+  for (const project of resume.projects) {
+    lines.push({
+      kind: "subheading",
+      lead: project.name,
+      text: project.link ? ` - ${project.link}` : "",
+    });
+    for (const bullet of project.bullets) lines.push({ kind: "bullet", text: bullet.text });
+  }
   if (resume.education.length > 0) lines.push({ kind: "heading", text: "EDUCATION" });
   for (const entry of resume.education) {
     lines.push(entryLine(entry.degree, entry.school, entry.start, entry.end));
+  }
+  if (resume.certifications.length > 0) lines.push({ kind: "heading", text: "CERTIFICATIONS" });
+  for (const cert of resume.certifications) {
+    lines.push({
+      kind: "subheading",
+      lead: cert.name,
+      text: ` - ${cert.issuer}${cert.date ? ` | ${cert.date}` : ""}`,
+    });
+  }
+  if (resume.languages.length > 0) {
+    lines.push(
+      { kind: "heading", text: "LANGUAGES" },
+      {
+        kind: "text",
+        text: resume.languages
+          .map((language) =>
+            language.level ? `${language.name} (${language.level})` : language.name,
+          )
+          .join(", "),
+      },
+    );
   }
   return lines;
 }

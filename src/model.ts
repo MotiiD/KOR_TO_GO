@@ -36,6 +36,22 @@ export const EducationSchema = z.object({
   end: z.string(),
 });
 
+export const ProjectSchema = z.object({
+  id: required,
+  name: required,
+  link: z.string(),
+  bullets: z.array(BulletSchema).min(1, "Add at least one bullet"),
+});
+
+export const CertificationSchema = z.object({
+  id: required,
+  name: required,
+  issuer: required,
+  date: z.string(),
+});
+
+export const LanguageSchema = z.object({ id: required, name: required, level: z.string() });
+
 export const ResumeSchema = z.object({
   id: required,
   label: required,
@@ -44,12 +60,19 @@ export const ResumeSchema = z.object({
   city: z.string(),
   summary: z.string(),
   experience: z.array(ExperienceSchema),
+  // Saved resumes from before these sections existed have none.
+  projects: z.array(ProjectSchema).default([]),
   skills: z.array(required),
   education: z.array(EducationSchema),
+  certifications: z.array(CertificationSchema).default([]),
+  languages: z.array(LanguageSchema).default([]),
 });
 export type Resume = z.infer<typeof ResumeSchema>;
 export type Experience = z.infer<typeof ExperienceSchema>;
 export type Education = z.infer<typeof EducationSchema>;
+export type Project = z.infer<typeof ProjectSchema>;
+export type Certification = z.infer<typeof CertificationSchema>;
+export type Language = z.infer<typeof LanguageSchema>;
 
 export const ProfileSchema = z.object({
   fullName: z.string(),

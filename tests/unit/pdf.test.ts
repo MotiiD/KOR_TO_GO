@@ -3,7 +3,7 @@ import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import { extractText, getDocumentProxy } from "unpdf";
 import { describe, expect, it } from "vitest";
 import { buildPdf } from "../../src/pdf";
-import { makeResume } from "../helpers/factories";
+import { makeFullResume, makeResume } from "../helpers/factories";
 
 async function textOf(bytes: Uint8Array): Promise<string> {
   const pdf = await getDocumentProxy(new Uint8Array(bytes));
@@ -119,5 +119,25 @@ describe("buildPdf", () => {
     });
     const text = await textOf(await buildPdf(resume));
     expect(text).toContain('"Smart" quotes, an en dash - and an ellipsis... plus café');
+  });
+});
+
+describe("buildPdf with the newer sections", () => {
+  it("has each section's heading and entries as selectable text", async () => {
+    const text = await textOf(await buildPdf(makeFullResume()));
+    for (const heading of ["PROJECTS", "CERTIFICATIONS", "LANGUAGES"]) {
+      expect(text).toContain(heading);
+    }
+    expect(text).toContain("Route Planner - https://github.com/alex-rivera-example/route-planner");
+    expect(text).toContain(
+      "Open source delivery route planner in TypeScript with 150 GitHub stars.",
+    );
+    expect(text).toContain("AWS Certified Developer - Associate - Amazon Web Services | 2023");
+    expect(text).toContain("English (Fluent), Portuguese (Native), Spanish");
+  });
+
+  it("still fits the full resume on one page", async () => {
+    const doc = await PDFDocument.load(await buildPdf(makeFullResume()));
+    expect(doc.getPageCount()).toBe(1);
   });
 });

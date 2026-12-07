@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SCORER_MAX_TOKENS, SCORER_TEMPERATURE } from "../../src/config";
 import { score } from "../../src/scorer";
-import { makeJob, makeResume, makeScoreReply } from "../helpers/factories";
+import { makeFullResume, makeJob, makeResume, makeScoreReply } from "../helpers/factories";
 import { createLlmStub, messagesOf } from "../helpers/llmStub";
 
 describe("score", () => {
@@ -29,6 +29,17 @@ describe("score", () => {
       max_tokens: SCORER_MAX_TOKENS,
     });
     expect(result.value).toEqual({ score: 72, suggestions: ["Mention Docker"] });
+  });
+
+  it("shows the scorer the projects, certifications and languages", async () => {
+    const stub = createLlmStub([{ content: makeScoreReply(70) }]);
+    await score(makeJob(), makeFullResume(), "m", { apiKey: "k", fetchFn: stub.fetch });
+    const { user } = messagesOf(stub.calls[0]);
+    expect(user).toContain("PROJECTS");
+    expect(user).toContain("- Added a PostgreSQL cache that made repeated routes 5 times faster.");
+    expect(user).toContain("CERTIFICATIONS");
+    expect(user).toContain("Professional Scrum Master I - Scrum.org");
+    expect(user).toContain("LANGUAGES");
   });
 
   it("normalizes a score off the scale and cuts extra suggestions instead of failing", async () => {

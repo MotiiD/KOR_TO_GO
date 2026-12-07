@@ -74,7 +74,11 @@ function scoreResume(resume: Resume, job: JobPosting): { score: number; skills: 
   const skills = skillsInJob(resume, jobText);
   const headline = shared(words(resume.headline), words(job.title));
   const bullets = shared(
-    words(resume.experience.flatMap((e) => e.bullets.map((b) => b.text)).join(" ")),
+    words(
+      [...resume.experience, ...resume.projects]
+        .flatMap((entry) => entry.bullets.map((b) => b.text))
+        .join(" "),
+    ),
     words(job.description),
   );
   return { score: 3 * headline + 2 * skills.length + bullets, skills };

@@ -27,8 +27,11 @@ function blankResume(profile: Profile): Resume {
     city: profile.city,
     summary: "",
     experience: [],
+    projects: [],
     skills: [],
     education: [],
+    certifications: [],
+    languages: [],
   };
 }
 

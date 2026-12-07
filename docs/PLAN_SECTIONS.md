@@ -128,13 +128,13 @@ No new messages, states or storage keys: the sections live inside each `Resume`,
 
 ### Phase 1: The record and the file
 
-- [ ] `ResumeSchema` has `projects`, `certifications` and `languages`, each defaulting to `[]`. A model test parses a resume without them, and a storage test loads a stored resume and a stored history record without them.
-- [ ] A project with no bullet, or an entry with an empty name, fails the schema with `Add at least one bullet` or `Required`.
-- [ ] `resumeToLines` and `resumeToText` render the three sections as in 1.3; a resume without them renders exactly as before (the existing tests pass unchanged).
-- [ ] The PDF and the DOCX of `alex-rivera-full.json`, read back, contain each section heading and its entries; the DOCX has real list bullets for project bullets.
-- [ ] The scorer's user message for the full fixture contains the three sections.
-- [ ] `pickBaseResume` counts project bullets (a unit test where only a project bullet shares words with the job).
-- [ ] `npm run check` passes
+- [x] `ResumeSchema` has `projects`, `certifications` and `languages`, each defaulting to `[]`. A model test parses a resume without them, and a storage test loads a stored resume and a stored history record without them.
+- [x] A project with no bullet, or an entry with an empty name, fails the schema with `Add at least one bullet` or `Required`.
+- [x] `resumeToLines` and `resumeToText` render the three sections as in 1.3; a resume without them renders exactly as before (the existing tests pass unchanged).
+- [x] The PDF and the DOCX of `alex-rivera-full.json`, read back, contain each section heading and its entries; the DOCX has real list bullets for project bullets.
+- [x] The scorer's user message for the full fixture contains the three sections.
+- [x] `pickBaseResume` counts project bullets (a unit test where only a project bullet shares words with the job).
+- [x] `npm run check` passes
 
 ### Phase 2: The form
 

@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { JobPostingSchema } from "../../src/model";
 import { pickBaseResume } from "../../src/pick";
-import { makeFrontendResume, makeJob, makeResume } from "../helpers/factories";
+import { makeFrontendResume, makeFullResume, makeJob, makeResume } from "../helpers/factories";
 
 const backend = makeResume({ id: "backend", label: "Backend" });
 const frontend = makeFrontendResume();
@@ -67,5 +67,27 @@ describe("pickBaseResume", () => {
 
   it("returns null without resumes", () => {
     expect(pickBaseResume(makeJob(), [])).toBeNull();
+  });
+
+  it("counts project bullets when it compares a resume with a job", () => {
+    const withoutProjects = makeResume({
+      id: "plain",
+      label: "Plain",
+      skills: [],
+      experience: [],
+      headline: "Developer",
+    });
+    const withProject = makeFullResume({
+      id: "projects",
+      label: "Projects",
+      skills: [],
+      experience: [],
+      headline: "Developer",
+    });
+    const job = makeJob({
+      title: "Engineer",
+      description: "Plan delivery routes with a PostgreSQL cache and an open source planner.",
+    });
+    expect(pickBaseResume(job, [withoutProjects, withProject])?.resumeId).toBe("projects");
   });
 });

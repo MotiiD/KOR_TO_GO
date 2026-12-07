@@ -50,6 +50,9 @@ function toResume(data: ResumeImport): Resume {
         .filter((text) => text !== "")
         .map((text, b) => ({ id: `b-${i + 1}-${b + 1}`, text })),
     })),
+    projects: [],
+    certifications: [],
+    languages: [],
     skills: data.skills.map((skill) => skill.trim()).filter((skill) => skill !== ""),
     education: data.education.map((entry, i) => ({
       id: `edu-${i + 1}`,

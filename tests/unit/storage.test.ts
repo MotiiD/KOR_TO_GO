@@ -30,6 +30,7 @@ import {
   makeProfile,
   makeResume,
   makeSettings,
+  withoutSections,
 } from "../helpers/factories";
 
 function makeRecord(url: string): HistoryRecord {
@@ -67,6 +68,15 @@ describe("storage", () => {
     expect((await getSettings()).apiKey).toBe("");
     expect(await getHistory()).toEqual([]);
     expect(await getRun()).toBeNull();
+  });
+
+  it("loads a stored resume that has none of the newer sections", async () => {
+    await browser.storage.local.set({ resumes: [withoutSections(makeResume())] });
+    const [loaded] = await getResumes();
+    expect(loaded?.id).toBe("resume-backend");
+    expect(loaded?.projects).toEqual([]);
+    expect(loaded?.certifications).toEqual([]);
+    expect(loaded?.languages).toEqual([]);
   });
 
   it("round-trips each record", async () => {

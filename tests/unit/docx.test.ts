@@ -3,7 +3,7 @@ import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { buildDocx } from "../../src/docx";
 import { buildResumeFile } from "../../src/resumeFile";
-import { makeResume } from "../helpers/factories";
+import { makeFullResume, makeResume } from "../helpers/factories";
 
 async function documentXml(bytes: Uint8Array): Promise<string> {
   const zip = await JSZip.loadAsync(bytes);
@@ -74,5 +74,27 @@ describe("buildResumeFile", () => {
     expect(file.fileName).toBe("Alex_R_Backend_Developer.pdf");
     expect(file.mimeType).toBe("application/pdf");
     expect(new TextDecoder().decode(file.bytes.slice(0, 5))).toBe("%PDF-");
+  });
+});
+
+describe("buildDocx with the newer sections", () => {
+  it("has each section's heading and entries, and real list bullets for project bullets", async () => {
+    const resume = makeFullResume();
+    const xml = await documentXml(await buildDocx(resume));
+    const text = plainText(xml);
+    for (const heading of ["PROJECTS", "CERTIFICATIONS", "LANGUAGES"]) {
+      expect(text).toContain(heading);
+    }
+    expect(text).toContain("Route Planner");
+    expect(text).toContain("https://github.com/alex-rivera-example/route-planner");
+    for (const bullet of resume.projects.flatMap((p) => p.bullets)) {
+      expect(text).toContain(bullet.text);
+    }
+    expect(text).toContain("AWS Certified Developer - Associate");
+    expect(text).toContain("Amazon Web Services");
+    expect(text).toContain("English (Fluent), Portuguese (Native), Spanish");
+    const listItems = xml.match(/<w:numPr>/g) ?? [];
+    const bulletCount = [...resume.experience, ...resume.projects].flatMap((e) => e.bullets).length;
+    expect(listItems.length).toBe(bulletCount);
   });
 });

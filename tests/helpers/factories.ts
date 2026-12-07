@@ -23,6 +23,17 @@ export function makeResume(overrides: Partial<Resume> = {}): Resume {
   return { ...ResumeSchema.parse(alexRivera), ...overrides };
 }
 
+// The fictional person with a project, certification and language entries, for the sections.
+export function makeFullResume(overrides: Partial<Resume> = {}): Resume {
+  return { ...ResumeSchema.parse(readFixture("resumes", "alex-rivera-full.json")), ...overrides };
+}
+
+// A resume as it was saved before projects, certifications and languages existed.
+export function withoutSections(resume: Resume): Record<string, unknown> {
+  const newer = ["projects", "certifications", "languages"];
+  return Object.fromEntries(Object.entries(resume).filter(([key]) => !newer.includes(key)));
+}
+
 export function makeFrontendResume(): Resume {
   return makeResume({
     id: "resume-frontend",

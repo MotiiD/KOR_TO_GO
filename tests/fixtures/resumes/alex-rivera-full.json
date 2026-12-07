@@ -1,0 +1,89 @@
+{
+  "id": "resume-backend-full",
+  "label": "Backend (full)",
+  "contact": {
+    "fullName": "Alex Rivera",
+    "email": "alex.rivera@example.com",
+    "phone": "+351 555 0100",
+    "linkedinUrl": "https://www.linkedin.com/in/alex-rivera-example"
+  },
+  "headline": "Backend Developer",
+  "city": "Lisbon",
+  "summary": "Backend developer with 6 years of experience building APIs and data pipelines in TypeScript and Python. Cut report generation time by 40% at Northwind Logistics.",
+  "experience": [
+    {
+      "id": "exp-northwind",
+      "employer": "Northwind Logistics",
+      "title": "Senior Backend Developer",
+      "start": "2021-03",
+      "end": "Present",
+      "bullets": [
+        {
+          "id": "b-northwind-1",
+          "text": "Built REST APIs in Node.js and TypeScript that serve 2 million requests per day."
+        },
+        {
+          "id": "b-northwind-2",
+          "text": "Cut report generation time by 40% by redesigning MySQL queries and indexes."
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj-route-planner",
+      "name": "Route Planner",
+      "link": "https://github.com/alex-rivera-example/route-planner",
+      "bullets": [
+        {
+          "id": "b-route-1",
+          "text": "Open source delivery route planner in TypeScript with 150 GitHub stars."
+        },
+        {
+          "id": "b-route-2",
+          "text": "Added a PostgreSQL cache that made repeated routes 5 times faster."
+        }
+      ]
+    },
+    {
+      "id": "proj-invoice-bot",
+      "name": "Invoice Bot",
+      "link": "",
+      "bullets": [
+        {
+          "id": "b-invoice-1",
+          "text": "Python bot that reads invoices from email and files them in the accounting tool."
+        }
+      ]
+    }
+  ],
+  "skills": ["TypeScript", "Node.js", "Python", "MySQL", "Docker", "REST APIs"],
+  "education": [
+    {
+      "id": "edu-porto",
+      "school": "University of Porto",
+      "degree": "BSc Computer Science",
+      "start": "2014",
+      "end": "2018"
+    }
+  ],
+  "certifications": [
+    {
+      "id": "cert-aws",
+      "name": "AWS Certified Developer - Associate",
+      "issuer": "Amazon Web Services",
+      "date": "2023"
+    },
+    {
+      "id": "cert-scrum",
+      "name": "Professional Scrum Master I",
+      "issuer": "Scrum.org",
+      "date": ""
+    }
+  ],
+  "languages": [
+    { "id": "lang-en", "name": "English", "level": "Fluent" },
+    { "id": "lang-pt", "name": "Portuguese", "level": "Native" },
+    { "id": "lang-es", "name": "Spanish", "level": "" }
+  ]
+}
