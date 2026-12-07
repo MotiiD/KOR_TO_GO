@@ -169,6 +169,12 @@ function SettingsForm({ profile, settings }: { profile: Profile; settings: Setti
           </option>
         ))}
       </datalist>
+      {unknownModels(models, settingsDraft).length > 0 && (
+        <p className="notice">
+          Not in OpenRouter&apos;s list of models with structured output:{" "}
+          {unknownModels(models, settingsDraft).join(", ")}. A run with it may fail.
+        </p>
+      )}
       <div className="row">
         <button
           type="button"

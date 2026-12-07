@@ -490,7 +490,7 @@ describe("listModels", () => {
     const models = await listModels(respond(fixture));
     expect(models.map((m) => m.id)).toEqual([
       "anthropic/claude-haiku-5.5",
-      "google/gemini-2.5-flash",
+      "google/gemini-3.1-flash-lite",
       "openai/gpt-4.1-mini",
     ]);
     const haiku = models[0];

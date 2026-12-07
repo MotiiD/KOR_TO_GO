@@ -1,4 +1,5 @@
-import { expect, readStorage, routeModelList, test } from "../helpers/extension";
+import { expect, readStorage, routeModelList, seedStorage, test } from "../helpers/extension";
+import { makeSettings } from "../helpers/factories";
 
 test("the same model for both is refused and nothing is saved", async ({ openPanel }) => {
   const panel = await openPanel();
@@ -110,7 +111,7 @@ test("Use recommended models puts both defaults back", async ({ openPanel }) => 
 
   await panel.getByRole("button", { name: "Use recommended models" }).click();
   await expect(panel.getByLabel("Tailor model")).toHaveValue("openai/gpt-4.1-mini");
-  await expect(panel.getByLabel("Scorer model")).toHaveValue("google/gemini-2.5-flash");
+  await expect(panel.getByLabel("Scorer model")).toHaveValue("google/gemini-3.1-flash-lite");
 });
 
 test("Settings shows that reading any site is not allowed yet, with the button to allow it", async ({
@@ -148,4 +149,26 @@ test("with access allowed, Settings says so and Stop allowing removes the permis
   await expect
     .poll(() => panel.evaluate(() => JSON.stringify(Reflect.get(window, "permissionCalls"))))
     .toBe(JSON.stringify([{ origins: ["https://*/*"] }]));
+});
+
+test("a saved model that OpenRouter no longer lists is flagged, and the recommended models clear it", async ({
+  openPanel,
+}) => {
+  const panel = await openPanel();
+  await seedStorage(panel, {
+    settings: makeSettings({
+      tailorModel: "openai/gpt-4.1-mini",
+      scorerModel: "google/gemini-2.5-flash",
+    }),
+  });
+  await panel.reload();
+  await panel.getByRole("tab", { name: "Settings" }).click();
+
+  await expect(
+    panel.getByText(
+      /Not in OpenRouter's list of models with structured output: google\/gemini-2\.5-flash\./,
+    ),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "Use recommended models" }).click();
+  await expect(panel.getByText(/Not in OpenRouter's list/)).toHaveCount(0);
 });
