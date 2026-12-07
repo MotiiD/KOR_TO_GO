@@ -7,7 +7,7 @@ import {
   setFlag,
 } from "../../../src/approval";
 import { listChanges, summarizeChanges } from "../../../src/changes";
-import { formatCost, formatDate } from "../../../src/format";
+import { formatCost, formatDate, scoreTone } from "../../../src/format";
 import { DEFAULT_OUTPUT_FORMAT } from "../../../src/config";
 import {
   OutputFormatSchema,
@@ -21,6 +21,7 @@ import { getSettings, updateFlags, watchSettings } from "../../../src/storage";
 import { downloadFile } from "../download";
 import { useStored } from "../hooks/useStored";
 import { ResumeCompare } from "./ResumeCompare";
+import { ScoreRing } from "./ScoreRing";
 import { StateBadge } from "./StateBadge";
 
 interface ResultViewProps {
@@ -90,11 +91,16 @@ export function ResultView({ record, onTailorAgain }: ResultViewProps) {
 
   return (
     <div className="stack">
-      <div className="card stack">
-        <strong>{record.job.title}</strong>
-        <div>
-          {record.job.company}
-          {record.job.location && ` · ${record.job.location}`}
+      <div className={`card hero stack ${scoreTone(record.score)}`}>
+        <div className="row">
+          <ScoreRing score={record.score} tone={scoreTone(record.score)} />
+          <div className="stack">
+            <strong>{record.job.title}</strong>
+            <div>
+              {record.job.company}
+              {record.job.location && ` · ${record.job.location}`}
+            </div>
+          </div>
         </div>
         <div className="row">
           <StateBadge label={`${outcome.label} · ${record.score}/100`} tone={outcome.tone} />

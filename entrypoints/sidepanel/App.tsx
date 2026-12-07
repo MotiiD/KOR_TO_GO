@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getSettings, watchSettings } from "../../src/storage";
 import type { JobPosting } from "../../src/model";
+import { Icon } from "./components/Icon";
 import { HistoryScreen } from "./screens/HistoryScreen";
 import { JobScreen } from "./screens/JobScreen";
 import { ResumesScreen } from "./screens/ResumesScreen";
@@ -18,7 +19,15 @@ export function App() {
 
   return (
     <>
-      <header className="header">Resume Tailor</header>
+      <header className="header">
+        <span className="logo">
+          <Icon name="Logo" />
+        </span>
+        <div>
+          <div className="header-title">Resume Tailor</div>
+          <div className="header-sub">Honest resumes, scored to 80</div>
+        </div>
+      </header>
       <nav className="tabs" role="tablist">
         {visibleTabs(debug).map((name) => (
           <button
@@ -30,6 +39,7 @@ export function App() {
               setTab(name);
             }}
           >
+            <Icon name={name} />
             {name}
           </button>
         ))}

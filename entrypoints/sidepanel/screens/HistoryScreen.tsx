@@ -13,7 +13,7 @@ export function HistoryScreen({ onOpen }: HistoryScreenProps) {
 
   if (error) return <p className="error">{error}</p>;
   if (!history) return <p className="muted">Loading</p>;
-  if (history.length === 0) return <p className="muted">No jobs yet.</p>;
+  if (history.length === 0) return <p className="empty muted">No jobs yet.</p>;
 
   return (
     <table>

@@ -64,6 +64,7 @@ test("Target reached: progress shows each round, then the result waits for appro
   await expect(panel.getByText("Round 2 of 5: tailoring")).toBeVisible();
 
   await expect(panel.getByText("Target reached · 85/100")).toBeVisible();
+  await expect(panel.locator(".score-ring")).toContainText("85");
   await expect(panel.getByText("1 skill needs your approval")).toBeVisible();
   await expect(panel.getByText("Cost: $0.006")).toBeVisible();
   await expect(panel.getByText("Gap after 85")).toBeVisible();

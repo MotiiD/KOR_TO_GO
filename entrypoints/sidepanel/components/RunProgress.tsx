@@ -1,4 +1,4 @@
-import { formatCost, formatSeconds } from "../../../src/format";
+import { formatCost, formatSeconds, scoreTone } from "../../../src/format";
 import type { Run } from "../../../src/model";
 import { displayState } from "../../../src/runState";
 import { getSettings, watchSettings } from "../../../src/storage";
@@ -16,11 +16,16 @@ export function RunProgress({ run }: { run: Run }) {
         {state && <StateBadge label={state.label} tone={state.tone} />}
       </div>
       {run.rounds.length > 0 && (
-        <ul className="mono">
+        <ul className="rounds mono">
           {run.rounds.map((round) => (
             <li key={round.round}>
-              Round {round.round}: {round.score}/100
-              {settings?.debug && round.ms > 0 ? ` · ${formatSeconds(round.ms)}` : ""}
+              <span>
+                Round {round.round}: {round.score}/100
+                {settings?.debug && round.ms > 0 ? ` · ${formatSeconds(round.ms)}` : ""}
+              </span>
+              <span className={`bar ${scoreTone(round.score)}`} aria-hidden="true">
+                <span style={{ width: `${round.score}%` }} />
+              </span>
             </li>
           ))}
         </ul>
