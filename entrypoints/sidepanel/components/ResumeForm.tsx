@@ -1,31 +1,23 @@
 import { useState } from "react";
 import { splitLines } from "../../../src/format";
-import { ResumeSchema, type Education, type Experience, type Resume } from "../../../src/model";
+import { move, removeAt, replaceAt } from "../../../src/lists";
+import {
+  ResumeSchema,
+  type Certification,
+  type Education,
+  type Experience,
+  type Language,
+  type Project,
+  type Resume,
+} from "../../../src/model";
+import { BulletsEditor } from "./BulletsEditor";
+import { EntryActions } from "./EntryActions";
 import { Field } from "./Field";
 
 interface ResumeFormProps {
   initial: Resume;
   onSave: (resume: Resume) => Promise<void>;
   onCancel: () => void;
-}
-
-function move<T>(list: T[], index: number, offset: -1 | 1): T[] {
-  const target = index + offset;
-  const item = list[index];
-  const other = list[target];
-  if (item === undefined || other === undefined) return list;
-  const copy = [...list];
-  copy[index] = other;
-  copy[target] = item;
-  return copy;
-}
-
-function replaceAt<T>(list: T[], index: number, item: T): T[] {
-  return list.map((existing, i) => (i === index ? item : existing));
-}
-
-function removeAt<T>(list: T[], index: number): T[] {
-  return list.filter((_, i) => i !== index);
 }
 
 export function ResumeForm({ initial, onSave, onCancel }: ResumeFormProps) {
@@ -37,14 +29,28 @@ export function ResumeForm({ initial, onSave, onCancel }: ResumeFormProps) {
   const update = (patch: Partial<Resume>) => {
     setDraft((current) => ({ ...current, ...patch }));
   };
+  // Errors are kept by position, so they are dropped when an entry moves or goes.
+  const restructure = (patch: Partial<Resume>) => {
+    setErrors({});
+    update(patch);
+  };
   const updateContact = (patch: Partial<Resume["contact"]>) => {
     update({ contact: { ...draft.contact, ...patch } });
   };
   const updateExperience = (index: number, entry: Experience) => {
     update({ experience: replaceAt(draft.experience, index, entry) });
   };
+  const updateProject = (index: number, entry: Project) => {
+    update({ projects: replaceAt(draft.projects, index, entry) });
+  };
   const updateEducation = (index: number, entry: Education) => {
     update({ education: replaceAt(draft.education, index, entry) });
+  };
+  const updateCertification = (index: number, entry: Certification) => {
+    update({ certifications: replaceAt(draft.certifications, index, entry) });
+  };
+  const updateLanguage = (index: number, entry: Language) => {
+    update({ languages: replaceAt(draft.languages, index, entry) });
   };
 
   const handleSave = async () => {
@@ -175,90 +181,25 @@ export function ResumeForm({ initial, onSave, onCancel }: ResumeFormProps) {
               }}
             />
           </div>
-          {entry.bullets.map((bullet, bulletIndex) => (
-            <div key={bullet.id} className="stack">
-              <Field
-                label={`Bullet ${bulletIndex + 1}`}
-                multiline
-                value={bullet.text}
-                error={errors[`experience.${index}.bullets.${bulletIndex}.text`]}
-                onChange={(text) => {
-                  updateExperience(index, {
-                    ...entry,
-                    bullets: replaceAt(entry.bullets, bulletIndex, { ...bullet, text }),
-                  });
-                }}
-              />
-              <div className="row">
-                <button
-                  type="button"
-                  className="plain"
-                  disabled={bulletIndex === 0}
-                  onClick={() => {
-                    updateExperience(index, {
-                      ...entry,
-                      bullets: move(entry.bullets, bulletIndex, -1),
-                    });
-                  }}
-                >
-                  Move up
-                </button>
-                <button
-                  type="button"
-                  className="plain"
-                  disabled={bulletIndex === entry.bullets.length - 1}
-                  onClick={() => {
-                    updateExperience(index, {
-                      ...entry,
-                      bullets: move(entry.bullets, bulletIndex, 1),
-                    });
-                  }}
-                >
-                  Move down
-                </button>
-                <button
-                  type="button"
-                  className="plain"
-                  onClick={() => {
-                    updateExperience(index, {
-                      ...entry,
-                      bullets: removeAt(entry.bullets, bulletIndex),
-                    });
-                  }}
-                >
-                  Remove bullet
-                </button>
-              </div>
-            </div>
-          ))}
-          {errors[`experience.${index}.bullets`] && (
-            <span className="error" role="alert">
-              {errors[`experience.${index}.bullets`]}
-            </span>
-          )}
-          <div className="row">
-            <button
-              type="button"
-              className="plain"
-              onClick={() => {
-                updateExperience(index, {
-                  ...entry,
-                  bullets: [...entry.bullets, { id: crypto.randomUUID(), text: "" }],
-                });
-              }}
-            >
-              Add bullet
-            </button>
-            <button
-              type="button"
-              className="plain"
-              onClick={() => {
-                update({ experience: removeAt(draft.experience, index) });
-              }}
-            >
-              Remove experience
-            </button>
-          </div>
+          <BulletsEditor
+            bullets={entry.bullets}
+            errorPath={`experience.${index}`}
+            errors={errors}
+            onRestructure={() => {
+              setErrors({});
+            }}
+            onChange={(bullets) => {
+              updateExperience(index, { ...entry, bullets });
+            }}
+          />
+          <EntryActions
+            index={index}
+            count={draft.experience.length}
+            noun="experience"
+            onRemove={() => {
+              restructure({ experience: removeAt(draft.experience, index) });
+            }}
+          />
         </fieldset>
       ))}
       <div className="row">
@@ -282,6 +223,71 @@ export function ResumeForm({ initial, onSave, onCancel }: ResumeFormProps) {
           }}
         >
           Add experience
+        </button>
+      </div>
+
+      <h3>Projects</h3>
+      {draft.projects.map((entry, index) => (
+        <fieldset key={entry.id} className="card stack">
+          <legend>{`Project ${index + 1}`}</legend>
+          <Field
+            label="Project name"
+            value={entry.name}
+            error={errors[`projects.${index}.name`]}
+            onChange={(name) => {
+              updateProject(index, { ...entry, name });
+            }}
+          />
+          <Field
+            label="Project link"
+            value={entry.link}
+            onChange={(link) => {
+              updateProject(index, { ...entry, link });
+            }}
+          />
+          <BulletsEditor
+            bullets={entry.bullets}
+            errorPath={`projects.${index}`}
+            errors={errors}
+            onRestructure={() => {
+              setErrors({});
+            }}
+            onChange={(bullets) => {
+              updateProject(index, { ...entry, bullets });
+            }}
+          />
+          <EntryActions
+            index={index}
+            count={draft.projects.length}
+            noun="project"
+            onMove={(offset) => {
+              restructure({ projects: move(draft.projects, index, offset) });
+            }}
+            onRemove={() => {
+              restructure({ projects: removeAt(draft.projects, index) });
+            }}
+          />
+        </fieldset>
+      ))}
+      <div className="row">
+        <button
+          type="button"
+          className="plain"
+          onClick={() => {
+            update({
+              projects: [
+                ...draft.projects,
+                {
+                  id: crypto.randomUUID(),
+                  name: "",
+                  link: "",
+                  bullets: [{ id: crypto.randomUUID(), text: "" }],
+                },
+              ],
+            });
+          }}
+        >
+          Add project
         </button>
       </div>
 
@@ -324,17 +330,14 @@ export function ResumeForm({ initial, onSave, onCancel }: ResumeFormProps) {
               }}
             />
           </div>
-          <div className="row">
-            <button
-              type="button"
-              className="plain"
-              onClick={() => {
-                update({ education: removeAt(draft.education, index) });
-              }}
-            >
-              Remove education
-            </button>
-          </div>
+          <EntryActions
+            index={index}
+            count={draft.education.length}
+            noun="education"
+            onRemove={() => {
+              restructure({ education: removeAt(draft.education, index) });
+            }}
+          />
         </fieldset>
       ))}
       <div className="row">
@@ -351,6 +354,109 @@ export function ResumeForm({ initial, onSave, onCancel }: ResumeFormProps) {
           }}
         >
           Add education
+        </button>
+      </div>
+
+      <h3>Certifications</h3>
+      {draft.certifications.map((entry, index) => (
+        <fieldset key={entry.id} className="card stack">
+          <legend>{`Certification ${index + 1}`}</legend>
+          <Field
+            label="Certification name"
+            value={entry.name}
+            error={errors[`certifications.${index}.name`]}
+            onChange={(name) => {
+              updateCertification(index, { ...entry, name });
+            }}
+          />
+          <Field
+            label="Issuer"
+            value={entry.issuer}
+            error={errors[`certifications.${index}.issuer`]}
+            onChange={(issuer) => {
+              updateCertification(index, { ...entry, issuer });
+            }}
+          />
+          <Field
+            label="Date"
+            value={entry.date}
+            onChange={(date) => {
+              updateCertification(index, { ...entry, date });
+            }}
+          />
+          <EntryActions
+            index={index}
+            count={draft.certifications.length}
+            noun="certification"
+            onMove={(offset) => {
+              restructure({ certifications: move(draft.certifications, index, offset) });
+            }}
+            onRemove={() => {
+              restructure({ certifications: removeAt(draft.certifications, index) });
+            }}
+          />
+        </fieldset>
+      ))}
+      <div className="row">
+        <button
+          type="button"
+          className="plain"
+          onClick={() => {
+            update({
+              certifications: [
+                ...draft.certifications,
+                { id: crypto.randomUUID(), name: "", issuer: "", date: "" },
+              ],
+            });
+          }}
+        >
+          Add certification
+        </button>
+      </div>
+
+      <h3>Languages</h3>
+      {draft.languages.map((entry, index) => (
+        <fieldset key={entry.id} className="card stack">
+          <legend>{`Language ${index + 1}`}</legend>
+          <Field
+            label="Language"
+            value={entry.name}
+            error={errors[`languages.${index}.name`]}
+            onChange={(name) => {
+              updateLanguage(index, { ...entry, name });
+            }}
+          />
+          <Field
+            label="Level"
+            value={entry.level}
+            onChange={(level) => {
+              updateLanguage(index, { ...entry, level });
+            }}
+          />
+          <EntryActions
+            index={index}
+            count={draft.languages.length}
+            noun="language"
+            onMove={(offset) => {
+              restructure({ languages: move(draft.languages, index, offset) });
+            }}
+            onRemove={() => {
+              restructure({ languages: removeAt(draft.languages, index) });
+            }}
+          />
+        </fieldset>
+      ))}
+      <div className="row">
+        <button
+          type="button"
+          className="plain"
+          onClick={() => {
+            update({
+              languages: [...draft.languages, { id: crypto.randomUUID(), name: "", level: "" }],
+            });
+          }}
+        >
+          Add language
         </button>
       </div>
 

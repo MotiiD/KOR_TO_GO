@@ -3,7 +3,13 @@ import { buildDocx } from "../../src/docx";
 import { buildPdf } from "../../src/pdf";
 import { resumeToText } from "../../src/resumeText";
 import { expect, readStorage, routeLlm, seedStorage, test } from "../helpers/extension";
-import { makeImportReply, makeProfile, makeResume, makeSettings } from "../helpers/factories";
+import {
+  makeImportReply,
+  makeProfile,
+  makeResume,
+  makeSettings,
+  withoutSections,
+} from "../helpers/factories";
 import { createLlmStub, type StubStep } from "../helpers/llmStub";
 
 test("a new resume is prefilled from the profile, then edited and deleted", async ({
@@ -223,4 +229,175 @@ test("after a file that can't be read, pasting the text works", async ({ context
   await panel.getByRole("button", { name: "Read resume" }).click();
   await expectDraftThenSave(panel);
   expect(stub.calls).toHaveLength(1);
+});
+
+async function startNewResume(panel: Page) {
+  await seedStorage(panel, { profile: makeProfile() });
+  await panel.reload();
+  await panel.getByRole("tab", { name: "Resumes" }).click();
+  await panel.getByRole("button", { name: "New resume" }).click();
+  await panel.getByLabel("Label").fill("Backend");
+  await panel.getByLabel("Headline title").fill("Backend Developer");
+}
+
+test("a resume keeps a project, a certification and a language through save and edit", async ({
+  openPanel,
+}) => {
+  const panel = await openPanel();
+  await startNewResume(panel);
+
+  await panel.getByRole("button", { name: "Add project" }).click();
+  const project = panel.getByRole("group", { name: "Project 1" });
+  await project.getByLabel("Project name").fill("Route Planner");
+  await project
+    .getByLabel("Project link")
+    .fill("https://github.com/alex-rivera-example/route-planner");
+  await project.getByLabel("Bullet 1").fill("Open source route planner.");
+  await project.getByRole("button", { name: "Add bullet" }).click();
+  await project.getByLabel("Bullet 2").fill("Added a cache.");
+  await panel.getByRole("button", { name: "Add certification" }).click();
+  const cert = panel.getByRole("group", { name: "Certification 1" });
+  await cert.getByLabel("Certification name").fill("AWS Certified Developer");
+  await cert.getByLabel("Issuer").fill("Amazon Web Services");
+  await cert.getByLabel("Date").fill("2023");
+  await panel.getByRole("button", { name: "Add language" }).click();
+  const language = panel.getByRole("group", { name: "Language 1" });
+  await language.getByLabel("Language").fill("English");
+  await language.getByLabel("Level").fill("Fluent");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByText("Backend Developer \u00b7 Lisbon")).toBeVisible();
+
+  await panel.reload();
+  await panel.getByRole("tab", { name: "Resumes" }).click();
+  await panel.getByRole("button", { name: "Edit" }).click();
+  await expect(
+    panel.getByRole("group", { name: "Project 1" }).getByLabel("Project name"),
+  ).toHaveValue("Route Planner");
+  await expect(panel.getByRole("group", { name: "Project 1" }).getByLabel("Bullet 2")).toHaveValue(
+    "Added a cache.",
+  );
+  await expect(
+    panel.getByRole("group", { name: "Certification 1" }).getByLabel("Issuer"),
+  ).toHaveValue("Amazon Web Services");
+  await expect(panel.getByRole("group", { name: "Language 1" }).getByLabel("Level")).toHaveValue(
+    "Fluent",
+  );
+
+  await panel.getByRole("button", { name: "Remove project" }).click();
+  await panel.getByRole("button", { name: "Remove certification" }).click();
+  await panel.getByRole("button", { name: "Remove language" }).click();
+  await panel.getByRole("button", { name: "Save" }).click();
+  await panel.getByRole("button", { name: "Edit" }).click();
+  await expect(
+    panel.getByRole("group", { name: /^(Project|Certification|Language) 1$/ }),
+  ).toHaveCount(0);
+});
+
+test("the entries and bullets of every section can be moved up and down", async ({ openPanel }) => {
+  const panel = await openPanel();
+  await startNewResume(panel);
+
+  const group = (noun: string, n: number) => panel.getByRole("group", { name: `${noun} ${n}` });
+  for (const [button, noun, label] of [
+    ["Add project", "Project", "Project name"],
+    ["Add certification", "Certification", "Certification name"],
+    ["Add language", "Language", "Language"],
+  ] as const) {
+    for (const name of ["Alpha", "Beta"]) {
+      await panel.getByRole("button", { name: button }).click();
+      await panel
+        .getByRole("group", { name: new RegExp(`^${noun} \\d$`) })
+        .last()
+        .getByLabel(label)
+        .fill(name);
+    }
+    await group(noun, 2)
+      .getByRole("button", { name: `Move ${noun.toLowerCase()} up` })
+      .click();
+    await expect(group(noun, 1).getByLabel(label)).toHaveValue("Beta");
+    await expect(group(noun, 2).getByLabel(label)).toHaveValue("Alpha");
+    await expect(
+      group(noun, 1).getByRole("button", { name: `Move ${noun.toLowerCase()} up` }),
+    ).toBeDisabled();
+    await group(noun, 1)
+      .getByRole("button", { name: `Move ${noun.toLowerCase()} down` })
+      .click();
+    await expect(group(noun, 1).getByLabel(label)).toHaveValue("Alpha");
+    await expect(group(noun, 2).getByLabel(label)).toHaveValue("Beta");
+  }
+
+  // The bullets of a project reorder too, and each project keeps its own.
+  const project = group("Project", 1);
+  await project.getByLabel("Bullet 1").fill("First");
+  await project.getByRole("button", { name: "Add bullet" }).click();
+  await project.getByLabel("Bullet 2").fill("Second");
+  await project.getByRole("button", { name: "Move up" }).last().click();
+  await expect(project.getByLabel("Bullet 1")).toHaveValue("Second");
+  await expect(group("Project", 2).getByLabel("Bullet 1")).toHaveValue("");
+});
+
+test("an error does not stay on the wrong entry after an entry moves", async ({ openPanel }) => {
+  const panel = await openPanel();
+  await startNewResume(panel);
+  for (const name of ["Alpha", ""]) {
+    await panel.getByRole("button", { name: "Add certification" }).click();
+    const cert = panel.getByRole("group", { name: /^Certification \d$/ }).last();
+    await cert.getByLabel("Certification name").fill(name);
+    await cert.getByLabel("Issuer").fill("Issuer");
+  }
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByRole("group", { name: "Certification 2" }).getByRole("alert")).toHaveText(
+    "Required",
+  );
+
+  await panel
+    .getByRole("group", { name: "Certification 2" })
+    .getByRole("button", { name: "Move certification up" })
+    .click();
+  await expect(
+    panel.getByRole("group", { name: "Certification 1" }).getByRole("alert"),
+  ).toHaveCount(0);
+  await expect(
+    panel.getByRole("group", { name: "Certification 2" }).getByRole("alert"),
+  ).toHaveCount(0);
+});
+
+test("an empty certification name or issuer, or a project with no bullet, shows its error and does not save", async ({
+  openPanel,
+}) => {
+  const panel = await openPanel();
+  await startNewResume(panel);
+
+  await panel.getByRole("button", { name: "Add project" }).click();
+  const project = panel.getByRole("group", { name: "Project 1" });
+  await project.getByLabel("Project name").fill("Route Planner");
+  await project.getByLabel("Bullet 1").fill("Open source.");
+  await project.getByRole("button", { name: "Remove bullet" }).click();
+  await panel.getByRole("button", { name: "Add certification" }).click();
+  await panel.getByRole("button", { name: "Add language" }).click();
+  await panel.getByRole("button", { name: "Save" }).click();
+
+  await expect(project.getByRole("alert")).toHaveText("Add at least one bullet");
+  const cert = panel.getByRole("group", { name: "Certification 1" });
+  await expect(cert.getByRole("alert")).toHaveText(["Required", "Required"]);
+  await expect(panel.getByRole("group", { name: "Language 1" }).getByRole("alert")).toHaveText(
+    "Required",
+  );
+  expect(await readStorage(panel, "local")).not.toHaveProperty("resumes");
+});
+
+test("a resume saved before the sections existed opens and saves with them empty", async ({
+  openPanel,
+}) => {
+  const panel = await openPanel();
+  await seedStorage(panel, { profile: makeProfile(), resumes: [withoutSections(makeResume())] });
+  await panel.reload();
+  await panel.getByRole("tab", { name: "Resumes" }).click();
+  await panel.getByRole("button", { name: "Edit" }).click();
+  await expect(panel.getByRole("group", { name: "Experience 1" })).toBeVisible();
+  await expect(
+    panel.getByRole("group", { name: /^(Project|Certification|Language) 1$/ }),
+  ).toHaveCount(0);
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByText("Backend Developer \u00b7 Lisbon")).toBeVisible();
 });

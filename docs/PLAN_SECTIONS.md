@@ -138,10 +138,10 @@ No new messages, states or storage keys: the sections live inside each `Resume`,
 
 ### Phase 2: The form
 
-- [ ] `BulletsEditor` is extracted and Experience uses it; the existing resume e2e tests pass unchanged.
-- [ ] Projects, Certifications and Languages blocks in `ResumeForm`: add, remove, move where there is more than one entry, field errors as in 1.5.
-- [ ] e2e: create a resume with one of each, save, reload, see them again in Edit; remove each; an empty certification name and a project with no bullet show their errors and don't save.
-- [ ] `npm run check` passes
+- [x] `BulletsEditor` is extracted and Experience uses it; the existing resume e2e tests pass unchanged.
+- [x] Projects, Certifications and Languages blocks in `ResumeForm`: add, remove, move where there is more than one entry, field errors as in 1.5.
+- [x] e2e: create a resume with one of each, save, reload, see them again in Edit; remove each; an empty certification name and a project with no bullet show their errors and don't save.
+- [x] `npm run check` passes
 
 ### Phase 3: Tailor, guard and result
 

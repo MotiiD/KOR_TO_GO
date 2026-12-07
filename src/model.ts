@@ -68,6 +68,7 @@ export const ResumeSchema = z.object({
   languages: z.array(LanguageSchema).default([]),
 });
 export type Resume = z.infer<typeof ResumeSchema>;
+export type Bullet = z.infer<typeof BulletSchema>;
 export type Experience = z.infer<typeof ExperienceSchema>;
 export type Education = z.infer<typeof EducationSchema>;
 export type Project = z.infer<typeof ProjectSchema>;
