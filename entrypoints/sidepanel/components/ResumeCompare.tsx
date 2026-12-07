@@ -39,6 +39,21 @@ function Column({ resume, other, side }: ColumnProps) {
           </div>
         );
       })}
+      {resume.projects.length > 0 && <h3>Projects</h3>}
+      {resume.projects.map((project) => {
+        const counterpart = other.projects.find((p) => p.id === project.id);
+        return (
+          <div key={project.id}>
+            <strong>{project.name}</strong>
+            <ul>
+              {project.bullets.map((bullet) => {
+                const match = counterpart?.bullets.find((b) => b.id === bullet.id);
+                return <li key={bullet.id}>{pair(bullet.text, match?.text ?? bullet.text)}</li>;
+              })}
+            </ul>
+          </div>
+        );
+      })}
       <div>
         <strong>Skills</strong>
         <div>

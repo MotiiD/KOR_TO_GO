@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { TAILOR_MAX_TOKENS, TAILOR_TEMPERATURE } from "../../src/config";
 import { tailor } from "../../src/tailor";
-import { makeJob, makeProfile, makeResume, makeTailorReply } from "../helpers/factories";
+import {
+  makeFullResume,
+  makeJob,
+  makeProfile,
+  makeResume,
+  makeTailorReply,
+} from "../helpers/factories";
 import { createLlmStub, messagesOf } from "../helpers/llmStub";
 
 const base = makeResume();
@@ -68,5 +74,36 @@ describe("tailor", () => {
     await expect(tailor(input(), "m", { apiKey: "k", fetchFn: stub.fetch })).rejects.toThrow(
       "did not match",
     );
+  });
+});
+
+describe("tailor with projects", () => {
+  it("sends the projects with their ids, and the prompt says they work like experience", async () => {
+    const full = makeFullResume();
+    const stub = createLlmStub([{ content: makeTailorReply(full) }]);
+    await tailor(
+      { job, base: full, profile: makeProfile(), previous: null, suggestions: [] },
+      "m",
+      { apiKey: "k", fetchFn: stub.fetch },
+    );
+    const { system, user } = messagesOf(stub.calls[0]);
+    expect(user).toContain("proj-route-planner");
+    expect(user).toContain("b-route-2");
+    expect(system).toContain("Projects work like experience");
+  });
+
+  it("rejects a reply that has no projects field", async () => {
+    const withoutProjects = Object.fromEntries(
+      Object.entries(makeTailorReply(makeResume())).filter(([key]) => key !== "projects"),
+    );
+    const bad = { content: withoutProjects };
+    const stub = createLlmStub([bad, bad, bad]);
+    await expect(
+      tailor(
+        { job, base: makeResume(), profile: makeProfile(), previous: null, suggestions: [] },
+        "m",
+        { apiKey: "k", fetchFn: stub.fetch },
+      ),
+    ).rejects.toThrow("did not match");
   });
 });

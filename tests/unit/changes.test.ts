@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listChanges, summarizeChanges } from "../../src/changes";
-import { makeResume } from "../helpers/factories";
+import { makeFullResume, makeResume } from "../helpers/factories";
 
 const base = makeResume();
 
@@ -33,7 +33,7 @@ describe("listChanges", () => {
     expect(listChanges(base, tailored)).toEqual([
       {
         kind: "bullet-reworded",
-        employer: "Northwind Logistics",
+        where: "Northwind Logistics",
         before: base.experience[0]?.bullets[0]?.text,
         after: "Built APIs.",
       },
@@ -43,7 +43,7 @@ describe("listChanges", () => {
   it("detects reordered bullets", () => {
     const tailored = withExperience((bullets) => [...bullets].reverse());
     expect(listChanges(base, tailored)).toEqual([
-      { kind: "bullets-reordered", employer: "Northwind Logistics" },
+      { kind: "bullets-reordered", where: "Northwind Logistics" },
     ]);
   });
 
@@ -70,9 +70,9 @@ describe("summarizeChanges", () => {
         { kind: "headline", before: "A", after: "B" },
         { kind: "summary", before: "x", after: "y" },
         { kind: "city", before: "Lisbon", after: "Berlin" },
-        { kind: "bullet-reworded", employer: "E", before: "a", after: "b" },
-        { kind: "bullet-reworded", employer: "E", before: "c", after: "d" },
-        { kind: "bullets-reordered", employer: "E" },
+        { kind: "bullet-reworded", where: "E", before: "a", after: "b" },
+        { kind: "bullet-reworded", where: "E", before: "c", after: "d" },
+        { kind: "bullets-reordered", where: "E" },
         { kind: "skills-reordered" },
         { kind: "skill-added", skill: "Vue" },
       ]),
@@ -86,8 +86,46 @@ describe("summarizeChanges", () => {
       "2 bullets reworded",
     ]);
     expect(
-      summarizeChanges([{ kind: "bullet-reworded", employer: "E", before: "a", after: "b" }]),
+      summarizeChanges([{ kind: "bullet-reworded", where: "E", before: "a", after: "b" }]),
     ).toEqual(["1 bullet reworded"]);
     expect(summarizeChanges([])).toEqual([]);
+  });
+});
+
+describe("listChanges for projects", () => {
+  const full = makeFullResume();
+  const withProject = (
+    mutate: (bullets: { id: string; text: string }[]) => { id: string; text: string }[],
+  ) => {
+    const [first, ...rest] = full.projects;
+    if (!first) throw new Error("fixture has no project");
+    return makeFullResume({ projects: [{ ...first, bullets: mutate(first.bullets) }, ...rest] });
+  };
+
+  it("lists a reworded project bullet with the project's name", () => {
+    const tailored = withProject((bullets) =>
+      bullets.map((b, i) => (i === 0 ? { ...b, text: "Planner." } : b)),
+    );
+    expect(listChanges(full, tailored)).toEqual([
+      {
+        kind: "bullet-reworded",
+        where: "Route Planner",
+        before: full.projects[0]?.bullets[0]?.text,
+        after: "Planner.",
+      },
+    ]);
+  });
+
+  it("lists reordered project bullets and says where", () => {
+    const changes = listChanges(
+      full,
+      withProject((bullets) => [...bullets].reverse()),
+    );
+    expect(changes).toEqual([{ kind: "bullets-reordered", where: "Route Planner" }]);
+    expect(summarizeChanges(changes)).toEqual(["Bullets reordered at Route Planner"]);
+  });
+
+  it("returns nothing for an unchanged full resume", () => {
+    expect(listChanges(full, makeFullResume())).toEqual([]);
   });
 });

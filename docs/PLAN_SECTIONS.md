@@ -145,13 +145,13 @@ No new messages, states or storage keys: the sections live inside each `Resume`,
 
 ### Phase 3: Tailor, guard and result
 
-- [ ] `TailorReplySchema` has `projects`; the tailor prompt mentions them; `tailor.test.ts` checks the request carries the projects.
-- [ ] `guardBulletEntries` is shared by experience and projects; all existing experience guard tests pass unchanged.
-- [ ] New guard tests: a project bullet reworded and reordered is kept; an unknown project id and an unknown `sourceId` are dropped and recorded; a left-out bullet comes back; a bullet with a new number reverts; extra project names, links, certifications and languages in the reply (sent as raw JSON) are ignored (Zod drops them) and the base values stay.
-- [ ] `claimsText` includes the three sections: a number from a certification date is allowed in a bullet, an invented one is not.
-- [ ] `listChanges` lists project bullets; `ResumeCompare` shows a Projects block with the same highlights as Experience.
-- [ ] e2e: a run on the full resume, the result's Projects block, the guard reverting an invented number in a project bullet, the DOCX and PDF downloads containing the three sections.
-- [ ] `npm run check` passes
+- [x] `TailorReplySchema` has `projects`; the tailor prompt mentions them; `tailor.test.ts` checks the request carries the projects.
+- [x] `guardBulletEntries` is shared by experience and projects; all existing experience guard tests pass unchanged.
+- [x] New guard tests: a project bullet reworded and reordered is kept; an unknown project id and an unknown `sourceId` are dropped and recorded; a left-out bullet comes back; a bullet with a new number reverts; extra project names, links, certifications and languages in the reply (sent as raw JSON) are ignored (Zod drops them) and the base values stay.
+- [x] `claimsText` includes the three sections: a number from a certification date is allowed in a bullet, an invented one is not.
+- [x] `listChanges` lists project bullets; `ResumeCompare` shows a Projects block with the same highlights as Experience.
+- [x] e2e: a run on the full resume, the result's Projects block, the guard reverting an invented number in a project bullet, the DOCX and PDF downloads containing the three sections.
+- [x] `npm run check` passes
 
 ### Phase 4: The import
 

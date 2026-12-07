@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { guard } from "../../src/honesty";
 import { TailorReplySchema, type TailorReply } from "../../src/model";
-import { makeJob, makeProfile, makeResume, makeTailorReply } from "../helpers/factories";
+import {
+  makeFullResume,
+  makeJob,
+  makeProfile,
+  makeResume,
+  makeTailorReply,
+} from "../helpers/factories";
 
 const base = makeResume();
 // Lisbon is the base city; a job in Lisbon keeps the city unchanged unless a test says otherwise.
@@ -360,5 +366,170 @@ describe("guard: rules 5 and 6, city and headline", () => {
   it("lets the headline change to the job title", () => {
     const job = { ...ctx, job: makeJob({ title: "Platform Engineer", location: "Lisbon" }) };
     expect(run({ headline: "Platform Engineer" }, job).resume.headline).toBe("Platform Engineer");
+  });
+});
+
+describe("guard: projects, certifications and languages", () => {
+  const full = makeFullResume();
+  const guardFull = (overrides: Partial<TailorReply>) =>
+    guard(full, makeTailorReply(full, overrides), ctx);
+  const route = () => {
+    const entry = makeTailorReply(full).projects[0];
+    if (!entry) throw new Error("no project");
+    return entry;
+  };
+
+  it("returns the full resume unchanged for a faithful reply", () => {
+    const result = guard(full, makeTailorReply(full), ctx);
+    expect(result.resume).toEqual(full);
+    expect(result.reverts).toEqual([]);
+  });
+
+  it("keeps a reworded and reordered project bullet", () => {
+    const entry = route();
+    const result = guardFull({
+      projects: [
+        {
+          ...entry,
+          bullets: [...entry.bullets]
+            .reverse()
+            .map((b, i) => (i === 0 ? { ...b, text: "Cached routes in PostgreSQL." } : b)),
+        },
+        ...makeTailorReply(full).projects.slice(1),
+      ],
+    });
+    const project = result.resume.projects[0];
+    expect(project?.bullets.map((b) => b.id)).toEqual(["b-route-2", "b-route-1"]);
+    expect(project?.bullets[0]?.text).toBe("Cached routes in PostgreSQL.");
+    expect(result.reverts).toEqual([]);
+  });
+
+  it("reverts a project bullet that adds a number", () => {
+    const entry = route();
+    const result = guardFull({
+      projects: [
+        {
+          ...entry,
+          bullets: entry.bullets.map((b, i) =>
+            i === 1 ? { ...b, text: "Made routes 9 times faster." } : b,
+          ),
+        },
+        ...makeTailorReply(full).projects.slice(1),
+      ],
+    });
+    expect(result.resume.projects[0]?.bullets[1]?.text).toBe(full.projects[0]?.bullets[1]?.text);
+    expect(result.reverts.some((r) => r.startsWith("Reverted a bullet that added a number"))).toBe(
+      true,
+    );
+  });
+
+  it("drops an unknown project and an unknown or repeated bullet, and puts back a left-out bullet", () => {
+    const entry = route();
+    const [, second] = makeTailorReply(full).projects;
+    if (!second) throw new Error("no second project");
+    const result = guardFull({
+      projects: [
+        {
+          ...entry,
+          bullets: [
+            { sourceId: "b-route-1", text: "One." },
+            { sourceId: "b-route-1", text: "Again." },
+            { sourceId: "b-made-up", text: "Invented." },
+          ],
+        },
+        { id: "proj-made-up", bullets: [] },
+      ],
+    });
+    expect(result.resume.projects.map((p) => p.id)).toEqual([
+      "proj-route-planner",
+      "proj-invoice-bot",
+    ]);
+    expect(result.resume.projects[0]?.bullets.map((b) => b.id)).toEqual(["b-route-1", "b-route-2"]);
+    expect(result.resume.projects[1]).toEqual(full.projects[1]);
+    expect(result.reverts).toContain("Dropped a project that is not in your resume: proj-made-up");
+    expect(result.reverts).toContain("Restored Invoice Bot, which the tailor left out");
+    expect(result.reverts.filter((r) => r.startsWith("Dropped a bullet"))).toHaveLength(2);
+  });
+
+  it("ignores a reply that renames a project, changes its link or invents certifications and languages", () => {
+    const reply = TailorReplySchema.parse({
+      ...makeTailorReply(full),
+      projects: makeTailorReply(full).projects.map((p) => ({
+        ...p,
+        name: "Hacked",
+        link: "https://evil.example",
+      })),
+      certifications: [{ id: "cert-x", name: "Nobel Prize", issuer: "Sweden", date: "2024" }],
+      languages: [{ id: "lang-x", name: "Klingon", level: "Native" }],
+    });
+    const result = guard(full, reply, ctx);
+    expect(result.resume.projects.map((p) => [p.name, p.link])).toEqual(
+      full.projects.map((p) => [p.name, p.link]),
+    );
+    expect(result.resume.certifications).toEqual(full.certifications);
+    expect(result.resume.languages).toEqual(full.languages);
+    expect(result.reverts).toEqual([]);
+  });
+
+  it("allows a number that only a certification date or a project name carries, and not an invented one", () => {
+    const entry = route();
+    const withBase = (text: string) =>
+      guardFull({
+        projects: [
+          { ...entry, bullets: [{ sourceId: "b-route-1", text }, ...entry.bullets.slice(1)] },
+          ...makeTailorReply(full).projects.slice(1),
+        ],
+      }).resume.projects[0]?.bullets[0]?.text;
+    expect(withBase("Certified in 2023 and built the planner.")).toBe(
+      "Certified in 2023 and built the planner.",
+    );
+    expect(withBase("Built it in 2031.")).toBe(full.projects[0]?.bullets[0]?.text);
+  });
+
+  it("allows a number that only a project name, a certification name or issuer, or a language level carries", () => {
+    const numbered = makeFullResume({
+      projects: [
+        {
+          id: "p1",
+          name: "Planner 2",
+          link: "",
+          bullets: [{ id: "b1", text: "Built a planner." }],
+        },
+      ],
+      certifications: [{ id: "c1", name: "Cloud 9 Pro", issuer: "Org 4", date: "" }],
+      languages: [{ id: "l1", name: "Spanish", level: "C1" }],
+    });
+    const rewrite = (text: string) =>
+      guard(
+        numbered,
+        makeTailorReply(numbered, {
+          projects: [{ id: "p1", bullets: [{ sourceId: "b1", text }] }],
+        }),
+        ctx,
+      ).resume.projects[0]?.bullets[0]?.text;
+    for (const number of ["2", "9", "4", "1"]) {
+      const text = `Built a planner for ${number} users.`;
+      expect(rewrite(text)).toBe(text);
+    }
+    expect(rewrite("Built a planner for 5 users.")).toBe("Built a planner.");
+  });
+
+  it("does not license a number from a project link", () => {
+    const linked = makeFullResume({
+      projects: [
+        {
+          id: "p1",
+          name: "Planner",
+          link: "https://example.com/planner-77",
+          bullets: [{ id: "b1", text: "Built a planner." }],
+        },
+      ],
+    });
+    const reply = makeTailorReply(linked, {
+      projects: [
+        { id: "p1", bullets: [{ sourceId: "b1", text: "Built a planner used by 77 teams." }] },
+      ],
+    });
+    expect(guard(linked, reply, ctx).resume.projects[0]?.bullets[0]?.text).toBe("Built a planner.");
   });
 });

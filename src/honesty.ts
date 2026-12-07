@@ -1,6 +1,6 @@
 import { cityFor } from "./city";
 import { numbersIn } from "./numbers";
-import type { Experience, Flag, JobPosting, Profile, Resume, TailorReply } from "./model";
+import type { Bullet, Flag, JobPosting, Profile, Resume, TailorReply } from "./model";
 
 export interface GuardContext {
   job: JobPosting;
@@ -25,8 +25,12 @@ function claimsText(resume: Resume): string {
       e.end,
       ...e.bullets.map((b) => b.text),
     ]),
+    // A link is left out like contact details: its digits must not license a number.
+    ...resume.projects.flatMap((p) => [p.name, ...p.bullets.map((b) => b.text)]),
     ...resume.skills,
     ...resume.education.flatMap((e) => [e.school, e.degree, e.start, e.end]),
+    ...resume.certifications.flatMap((c) => [c.name, c.issuer, c.date]),
+    ...resume.languages.flatMap((l) => [l.name, l.level]),
   ].join("\n");
 }
 
@@ -42,27 +46,33 @@ function slug(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 
-// Employers, titles and dates are facts: the reply doesn't carry them, so every entry keeps the base values and only the bullets can change.
-function guardExperience(
-  base: Experience[],
+interface BulletEntry {
+  id: string;
+  bullets: Bullet[];
+}
+
+// Experience entries and projects work the same way: the reply carries only their bullets, so names, employers, titles and dates stay the base's.
+function guardBulletEntries<E extends BulletEntry>(
+  base: E[],
   reply: TailorReply["experience"],
+  describe: { what: string; labelOf: (entry: E) => string },
   allowed: Set<string>,
   reverts: string[],
-): Experience[] {
+): E[] {
   const baseIds = new Set(base.map((entry) => entry.id));
   for (const entry of reply) {
     if (!baseIds.has(entry.id)) {
-      reverts.push(`Dropped an experience entry that is not in your resume: ${entry.id}`);
+      reverts.push(`Dropped ${describe.what} that is not in your resume: ${entry.id}`);
     }
   }
 
   return base.map((entry) => {
     const proposed = reply.find((r) => r.id === entry.id);
-    if (!proposed) reverts.push(`Restored ${entry.employer}, which the tailor left out`);
+    if (!proposed) reverts.push(`Restored ${describe.labelOf(entry)}, which the tailor left out`);
 
     const baseBullets = new Map(entry.bullets.map((b) => [b.id, b]));
     const used = new Set<string>();
-    const bullets: Experience["bullets"] = [];
+    const bullets: Bullet[] = [];
     for (const bullet of proposed?.bullets ?? []) {
       const original = baseBullets.get(bullet.sourceId);
       if (!original || used.has(bullet.sourceId)) {
@@ -89,6 +99,7 @@ function guardExperience(
     return { ...entry, bullets };
   });
 }
+
 function guardSkills(
   base: string[],
   reply: TailorReply["skills"],
@@ -150,7 +161,20 @@ export function guard(base: Resume, reply: TailorReply, ctx: GuardContext): Guar
     reverts.push(`Kept the city ${city}: the tailor wanted ${reply.city.trim()}`);
   }
 
-  const experience = guardExperience(base.experience, reply.experience, allowed, reverts);
+  const experience = guardBulletEntries(
+    base.experience,
+    reply.experience,
+    { what: "an experience entry", labelOf: (entry) => entry.employer },
+    allowed,
+    reverts,
+  );
+  const projects = guardBulletEntries(
+    base.projects,
+    reply.projects,
+    { what: "a project", labelOf: (entry) => entry.name },
+    allowed,
+    reverts,
+  );
   const { skills, flags } = guardSkills(base.skills, reply.skills, allowed, reverts);
 
   return {
@@ -160,6 +184,7 @@ export function guard(base: Resume, reply: TailorReply, ctx: GuardContext): Guar
       summary: summaryOk ? summary : base.summary,
       city,
       experience,
+      projects,
       skills,
     },
     flags,

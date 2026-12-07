@@ -6,6 +6,7 @@ Goal: make this resume pass an automated screener for this job while staying som
 - Make the headline match the job title.
 - Rewrite the summary for this job.
 - Reword and reorder bullets so the most relevant experience comes first. Keep every bullet, and keep each experience entry's id and each bullet's sourceId.
+- Projects work like experience: reword and reorder a project's bullets, keep every bullet, and keep each project's id and each bullet's sourceId. Project names, links, certifications and languages are facts and stay as they are.
 - Order skills by relevance to the job. You may add a skill only when it sits close to one the candidate has, and you must name that skill in closeTo.
 - Employers, titles, dates and education are facts and stay as they are; they are not part of your reply.
 - Add no numbers that aren't already in the resume.

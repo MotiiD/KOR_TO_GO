@@ -66,6 +66,10 @@ export function makeTailorReply(
       id: e.id,
       bullets: e.bullets.map((b) => ({ sourceId: b.id, text: b.text })),
     })),
+    projects: base.projects.map((p) => ({
+      id: p.id,
+      bullets: p.bullets.map((b) => ({ sourceId: b.id, text: b.text })),
+    })),
     skills: base.skills.map((name) => ({ name, closeTo: null })),
     ...overrides,
   };

@@ -4,8 +4,9 @@ export type Change =
   | { kind: "headline"; before: string; after: string }
   | { kind: "summary"; before: string; after: string }
   | { kind: "city"; before: string; after: string }
-  | { kind: "bullet-reworded"; employer: string; before: string; after: string }
-  | { kind: "bullets-reordered"; employer: string }
+  // where is the employer of an experience entry or the name of a project.
+  | { kind: "bullet-reworded"; where: string; before: string; after: string }
+  | { kind: "bullets-reordered"; where: string }
   | { kind: "skills-reordered" }
   | { kind: "skill-added"; skill: string };
 
@@ -26,26 +27,32 @@ export function listChanges(base: Resume, tailored: Resume): Change[] {
     changes.push({ kind: "city", before: base.city, after: tailored.city });
   }
 
-  for (const entry of base.experience) {
-    const after = tailored.experience.find((e) => e.id === entry.id);
+  const entries = [
+    ...base.experience.map((entry) => ({
+      where: entry.employer,
+      before: entry.bullets,
+      after: tailored.experience.find((e) => e.id === entry.id)?.bullets,
+    })),
+    ...base.projects.map((project) => ({
+      where: project.name,
+      before: project.bullets,
+      after: tailored.projects.find((p) => p.id === project.id)?.bullets,
+    })),
+  ];
+  for (const { where, before, after } of entries) {
     if (!after) continue;
     if (
       !sameOrder(
-        entry.bullets.map((b) => b.id),
-        after.bullets.map((b) => b.id),
+        before.map((b) => b.id),
+        after.map((b) => b.id),
       )
     ) {
-      changes.push({ kind: "bullets-reordered", employer: entry.employer });
+      changes.push({ kind: "bullets-reordered", where });
     }
-    for (const bullet of entry.bullets) {
-      const reworded = after.bullets.find((b) => b.id === bullet.id);
+    for (const bullet of before) {
+      const reworded = after.find((b) => b.id === bullet.id);
       if (reworded && reworded.text !== bullet.text) {
-        changes.push({
-          kind: "bullet-reworded",
-          employer: entry.employer,
-          before: bullet.text,
-          after: reworded.text,
-        });
+        changes.push({ kind: "bullet-reworded", where, before: bullet.text, after: reworded.text });
       }
     }
   }
@@ -83,7 +90,7 @@ export function summarizeChanges(changes: Change[]): string[] {
         reworded += 1;
         break;
       case "bullets-reordered":
-        lines.push(`Bullets reordered at ${change.employer}`);
+        lines.push(`Bullets reordered at ${change.where}`);
         break;
       case "skills-reordered":
         lines.push("Skills reordered");

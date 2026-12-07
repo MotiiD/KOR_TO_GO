@@ -4,6 +4,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { expect, openJobTab, routeLlm, seedStorage, test } from "../helpers/extension";
 import {
   makeFrontendResume,
+  makeFullResume,
   makeHistoryRecord,
   makeProfile,
   makeResume,
@@ -11,7 +12,8 @@ import {
   makeSettings,
   makeTailorReply,
 } from "../helpers/factories";
-import { createLlmStub, type StubStep } from "../helpers/llmStub";
+import { createLlmStub, messagesOf, type StubStep } from "../helpers/llmStub";
+import JSZip from "jszip";
 
 const LEVER_URL = "https://jobs.lever.co/paperlane/0b1c2d3e-0000-4000-8000-000000000002";
 const frontend = makeFrontendResume();
@@ -258,4 +260,91 @@ test("a fenced scorer reply with nine suggestions and a decimal score still comp
   await expect(panel.getByText("Change 8")).toBeVisible();
   await expect(panel.getByText("Change 9")).toHaveCount(0);
   expect(stub.calls).toHaveLength(2);
+});
+
+test("a run on a resume with projects, certifications and languages carries them to the result, the scorer and both files", async ({
+  context,
+  openPanel,
+}) => {
+  const full = makeFullResume();
+  const [route, ...otherProjects] = makeTailorReply(full).projects;
+  if (!route) throw new Error("no project in the fixture");
+  const reply = makeTailorReply(full, {
+    projects: [
+      {
+        ...route,
+        bullets: [
+          {
+            sourceId: "b-route-1",
+            text: "Open source route planner written in TypeScript with 150 GitHub stars.",
+          },
+          {
+            sourceId: "b-route-2",
+            text: "Added a PostgreSQL cache that made repeated routes 9 times faster.",
+          },
+        ],
+      },
+      ...otherProjects,
+    ],
+  });
+  const stub = createLlmStub([{ content: reply, costUsd: 0.002 }, scoreStep(90)]);
+  await routeLlm(context, stub);
+  const { tabId } = await openJobTab(context, LEVER_URL, "lever-job.html");
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, { settings: makeSettings(), profile: makeProfile(), resumes: [full] });
+  await panel.reload();
+  await panel.getByRole("button", { name: "Tailor" }).click();
+
+  await expect(panel.getByText("Target reached \u00b7 90/100")).toBeVisible();
+  await expect(panel.getByText("File ready", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Projects" })).toHaveCount(2);
+  await expect(panel.getByText("1 bullet reworded")).toBeVisible();
+  await expect(panel.locator("ins.diff", { hasText: "written" }).first()).toBeVisible();
+  await expect(panel.getByText(/^Reverted a bullet that added a number/)).toBeVisible();
+
+  const scorerRequest = messagesOf(stub.calls[1]).user;
+  expect(scorerRequest).toContain("PROJECTS");
+  expect(scorerRequest).toContain("written in TypeScript");
+  expect(scorerRequest).not.toContain("9 times faster");
+  expect(scorerRequest).toContain(
+    "AWS Certified Developer - Associate - Amazon Web Services | 2023",
+  );
+  expect(scorerRequest).toContain("English (Fluent), Portuguese (Native), Spanish");
+
+  const [docx] = await Promise.all([
+    panel.waitForEvent("download"),
+    panel.getByRole("button", { name: "Download DOCX" }).click(),
+  ]);
+  const zip = await JSZip.loadAsync(readFileSync(await docx.path()));
+  const xml = (await zip.file("word/document.xml")?.async("string")) ?? "";
+  for (const expected of [
+    "PROJECTS",
+    "Route Planner",
+    "written in TypeScript",
+    "CERTIFICATIONS",
+    "Professional Scrum Master I",
+    "LANGUAGES",
+    "Portuguese (Native)",
+  ]) {
+    expect(xml).toContain(expected);
+  }
+  expect(xml).not.toContain("9 times faster");
+
+  await panel.getByLabel("File format").selectOption("pdf");
+  const [pdfDownload] = await Promise.all([
+    panel.waitForEvent("download"),
+    panel.getByRole("button", { name: "Download PDF" }).click(),
+  ]);
+  const pdf = await getDocumentProxy(new Uint8Array(readFileSync(await pdfDownload.path())));
+  const { text } = await extractText(pdf, { mergePages: true });
+  for (const expected of [
+    "PROJECTS",
+    "Invoice Bot",
+    "CERTIFICATIONS",
+    "Amazon Web Services",
+    "LANGUAGES",
+    "English (Fluent)",
+  ]) {
+    expect(text).toContain(expected);
+  }
 });

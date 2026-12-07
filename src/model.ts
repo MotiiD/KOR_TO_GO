@@ -191,6 +191,17 @@ export const TailorReplySchema = z.object({
       ),
     }),
   ),
+  projects: z.array(
+    z.object({
+      id: z.string().describe("The id of the project, copied from the resume"),
+      bullets: z.array(
+        z.object({
+          sourceId: z.string().describe("The id of the project bullet this one rewrites"),
+          text: z.string(),
+        }),
+      ),
+    }),
+  ),
   skills: z.array(
     z.object({
       name: z.string(),
