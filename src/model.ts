@@ -241,13 +241,16 @@ export const ResumeImportSchema = z.object({
       bullets: z.array(z.string()),
     }),
   ),
+  projects: z.array(z.object({ name: z.string(), link: z.string(), bullets: z.array(z.string()) })),
   skills: z.array(z.string()),
   education: z.array(
     z.object({ school: z.string(), degree: z.string(), start: z.string(), end: z.string() }),
   ),
+  certifications: z.array(z.object({ name: z.string(), issuer: z.string(), date: z.string() })),
+  languages: z.array(z.object({ name: z.string(), level: z.string() })),
   leftOut: z
     .array(z.string())
-    .describe("Text that has no place above, such as projects or languages, copied as written"),
+    .describe("Text that has no place above, such as interests or publications, copied as written"),
 });
 export type ResumeImport = z.infer<typeof ResumeImportSchema>;
 

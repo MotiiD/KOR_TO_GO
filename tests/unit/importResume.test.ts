@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { importResume } from "../../src/importResume";
 import { ResumeSchema } from "../../src/model";
 import { resumeToText } from "../../src/resumeText";
-import { makeImportReply, makeResume } from "../helpers/factories";
+import { makeFullResume, makeImportReply, makeResume } from "../helpers/factories";
 import { createLlmStub, messagesOf } from "../helpers/llmStub";
 
 const source = resumeToText(makeResume());
@@ -111,5 +111,88 @@ describe("importResume", () => {
     expect(resume.skills).toEqual(["TypeScript"]);
     expect(resume.experience[0]?.employer).toBe("Northwind Logistics");
     expect(resume.experience[0]?.bullets.map((b) => b.text)).toEqual(["Built REST APIs."]);
+  });
+});
+
+describe("importResume with projects, certifications and languages", () => {
+  const full = makeFullResume();
+  const fullText = resumeToText(full);
+
+  it("builds all three sections, and the draft passes the resume schema", async () => {
+    const imported = await run([{ content: makeImportReply(full) }], fullText).result;
+    expect(ResumeSchema.safeParse(imported.resume).success).toBe(true);
+    expect(imported.resume.projects.map((p) => p.name)).toEqual(["Route Planner", "Invoice Bot"]);
+    expect(imported.resume.projects[0]).toMatchObject({
+      link: "https://github.com/alex-rivera-example/route-planner",
+    });
+    expect(imported.resume.projects[0]?.bullets).toHaveLength(2);
+    expect(imported.resume.certifications.map((c) => [c.name, c.issuer, c.date])).toEqual([
+      ["AWS Certified Developer - Associate", "Amazon Web Services", "2023"],
+      ["Professional Scrum Master I", "Scrum.org", ""],
+    ]);
+    expect(imported.resume.languages.map((l) => [l.name, l.level])).toEqual([
+      ["English", "Fluent"],
+      ["Portuguese", "Native"],
+      ["Spanish", ""],
+    ]);
+    expect(imported.warnings).toEqual([]);
+    expect(imported.leftOut).toEqual([]);
+  });
+
+  it("gives every project, bullet, certification and language its own id", async () => {
+    const { resume } = await run([{ content: makeImportReply(full) }], fullText).result;
+    const ids = [
+      ...resume.experience.flatMap((e) => [e.id, ...e.bullets.map((b) => b.id)]),
+      ...resume.projects.flatMap((p) => [p.id, ...p.bullets.map((b) => b.id)]),
+      ...resume.education.map((e) => e.id),
+      ...resume.certifications.map((c) => c.id),
+      ...resume.languages.map((l) => l.id),
+    ];
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("still returns what has no place, such as interests", async () => {
+    const reply = makeImportReply(full, { leftOut: ["Interests: chess"] });
+    expect((await run([{ content: reply }], fullText).result).leftOut).toEqual([
+      "Interests: chess",
+    ]);
+  });
+
+  it("lists a number that only a certification, a project or a language adds", async () => {
+    const reply = makeImportReply(full, {
+      certifications: [{ name: "Cloud 41 Pro", issuer: "Org", date: "2099" }],
+      projects: [{ name: "Planner 77", link: "", bullets: ["Built it."] }],
+      languages: [{ name: "Spanish", level: "C1" }],
+    });
+    const { warnings } = await run([{ content: reply }], fullText).result;
+    expect(warnings).toEqual(["Not found in your file: 77, 41, 2099, 1"]);
+  });
+
+  it("drops blank project bullets and trims the new sections", async () => {
+    const reply = makeImportReply(full, {
+      projects: [{ name: " Planner ", link: " ", bullets: [" Built it. ", " ", ""] }],
+      certifications: [{ name: " AWS ", issuer: " Amazon ", date: " 2023 " }],
+      languages: [{ name: " English ", level: " Fluent " }],
+    });
+    const { resume } = await run([{ content: reply }], fullText).result;
+    expect(resume.projects).toEqual([
+      {
+        id: "proj-1",
+        name: "Planner",
+        link: "",
+        bullets: [{ id: "b-proj-1-1", text: "Built it." }],
+      },
+    ]);
+    expect(resume.certifications[0]).toMatchObject({ name: "AWS", issuer: "Amazon", date: "2023" });
+    expect(resume.languages[0]).toMatchObject({ name: "English", level: "Fluent" });
+  });
+
+  it("asks for the three sections in the prompt and the schema", async () => {
+    const { stub, result } = run([{ content: makeImportReply(full) }], fullText);
+    await result;
+    const { system } = messagesOf(stub.calls[0]);
+    expect(system).toContain("Projects go in projects");
+    expect(JSON.stringify(stub.calls[0]?.body)).toContain('"certifications"');
+    expect(JSON.stringify(stub.calls[0]?.body)).toContain('"languages"');
   });
 });

@@ -9,6 +9,7 @@
 - **Fonts:** Inter and JetBrains Mono, bundled through `@fontsource` (no CDN).
 - **Checks:** ESLint, Prettier, `tsc --noEmit`, Husky pre-commit hook.
 - **Permissions:** `sidePanel`, `storage`, `scripting`; hosts for LinkedIn, Greenhouse, Lever and OpenRouter; `https://*/*` as an optional host permission, asked once from a button. The generic reader is a runtime-registered content script, injected only when the panel is opened on a page.
+- **Resume sections:** experience, projects, skills, education, certifications and languages. Projects share the bullet guard with experience (`guardBulletEntries` in `honesty.ts`); the other two are copied from the base.
 - **Resume import:** `unpdf` reads PDFs, `mammoth` reads DOCX, both in the side panel.
 - **Debug log:** `debugLog` in `chrome.storage.local`, at most 50 entries, written only while the debug switch is on, never holding the API key or a request body.
 

@@ -4,6 +4,7 @@ import { buildPdf } from "../../src/pdf";
 import { resumeToText } from "../../src/resumeText";
 import { expect, readStorage, routeLlm, seedStorage, test } from "../helpers/extension";
 import {
+  makeFullResume,
   makeImportReply,
   makeProfile,
   makeResume,
@@ -400,4 +401,47 @@ test("a resume saved before the sections existed opens and saves with them empty
   ).toHaveCount(0);
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(panel.getByText("Backend Developer \u00b7 Lisbon")).toBeVisible();
+});
+
+test("importing a resume with projects, certifications and languages fills all three in the draft", async ({
+  context,
+  openPanel,
+}) => {
+  const full = makeFullResume();
+  const { panel } = await openImport(context, openPanel, [
+    { content: makeImportReply(full, { leftOut: ["Interests: chess"] }), costUsd: 0.004 },
+  ]);
+  await panel.getByLabel("Or paste the text").fill(resumeToText(full));
+  await panel.getByRole("button", { name: "Read resume" }).click();
+
+  await expect(panel.getByText("Imported. Check every field, then save.")).toBeVisible();
+  await expect(panel.getByText("Interests: chess")).toBeVisible();
+  await expect(panel.getByText("Not found in your file")).toHaveCount(0);
+  await expect(
+    panel.getByRole("group", { name: "Project 1" }).getByLabel("Project name"),
+  ).toHaveValue("Route Planner");
+  await expect(
+    panel.getByRole("group", { name: "Project 2" }).getByLabel("Project name"),
+  ).toHaveValue("Invoice Bot");
+  await expect(panel.getByRole("group", { name: "Project 1" }).getByLabel("Bullet 2")).toHaveValue(
+    "Added a PostgreSQL cache that made repeated routes 5 times faster.",
+  );
+  await expect(
+    panel.getByRole("group", { name: "Certification 1" }).getByLabel("Issuer"),
+  ).toHaveValue("Amazon Web Services");
+  await expect(
+    panel.getByRole("group", { name: "Certification 2" }).getByLabel("Certification name"),
+  ).toHaveValue("Professional Scrum Master I");
+  await expect(panel.getByRole("group", { name: "Language 2" }).getByLabel("Level")).toHaveValue(
+    "Native",
+  );
+  expect(await readStorage(panel, "local")).not.toHaveProperty("resumes");
+
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByText("Backend Developer \u00b7 Lisbon")).toBeVisible();
+  const stored = JSON.stringify(await readStorage(panel, "local"));
+  for (const expected of ["Route Planner", "AWS Certified Developer - Associate", "Portuguese"]) {
+    expect(stored).toContain(expected);
+  }
+  expect(stored).not.toContain("Interests: chess");
 });

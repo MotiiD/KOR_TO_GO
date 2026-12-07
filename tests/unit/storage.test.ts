@@ -79,6 +79,22 @@ describe("storage", () => {
     expect(loaded?.languages).toEqual([]);
   });
 
+  it("loads a stored history record whose resumes have none of the newer sections", async () => {
+    const record = makeHistoryRecord();
+    await browser.storage.local.set({
+      history: [
+        {
+          ...record,
+          baseResume: withoutSections(record.baseResume),
+          finalResume: withoutSections(record.finalResume),
+        },
+      ],
+    });
+    const [loaded] = await getHistory();
+    expect(loaded?.finalResume.projects).toEqual([]);
+    expect(loaded?.baseResume.languages).toEqual([]);
+  });
+
   it("round-trips each record", async () => {
     const resume = makeResume();
     await saveResume(resume);

@@ -22,7 +22,7 @@ npm run build    # writes .output/chrome-mv3, load it unpacked at chrome://exten
 
 1. Click the toolbar icon to open the side panel.
 2. In Settings, enter your profile and your OpenRouter API key. The key stays in this browser. The tailor and the scorer must be different models.
-3. In Resumes, create one or more base resumes, or import one from a PDF, a DOCX or pasted text. An imported resume opens as a draft: check it, then save.
+3. In Resumes, create one or more base resumes, or import one from a PDF, a DOCX or pasted text. A resume can have experience, projects, skills, education, certifications and languages. An imported resume opens as a draft: check it, then save.
 4. Open a job on LinkedIn, Greenhouse or Lever. The Job tab reads it and picks your closest resume. Click Tailor. For a job on any other site, click Allow on all sites once (in the Job tab or in Settings); Chrome asks once. The panel reads a page only while it is open on it.
 5. When the run ends, check the changes, approve or remove any added skills, and download the file. DOCX is the default; change it in Settings, or pick PDF next to the Download button. Every run is saved in History.
 

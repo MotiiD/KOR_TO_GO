@@ -1,6 +1,6 @@
 # Plan: Sections
 
-This plan adds Projects, Certifications and Languages to a base resume, as described in `docs/SECTIONS.md`, on top of builds 1 and 3, using the rules in `docs/CODE_STANDARDS.md` and the workflow in `docs/PROCESS.md`. It runs in 5 phases on the branch `build/sections`, cut from `build/improvements`. Each phase builds on the last, adds its own tests, leaves `npm run check` green, is reviewed by a fresh subagent and is committed. Nothing from build 2 (Autofill) is in here.
+This plan adds Projects, Certifications and Languages to a base resume, as described in `docs/SECTIONS.md`, on top of builds 1 and 3, using the rules in `docs/CODE_STANDARDS.md` and the workflow in `docs/PROCESS.md`. It runs in 4 phases and a last step on the branch `build/sections`, cut from `build/improvements`. Each phase builds on the last, adds its own tests, leaves `npm run check` green, is reviewed by a fresh subagent and is committed. Nothing from build 2 (Autofill) is in here.
 
 When it's done, Matvey imports a resume that has these three sections and sees them filled in the draft form, with only truly unplaceable text (interests, publications) left under "Left out". He saves it, tailors it to a job, and the result, the scorer's view and the DOCX and PDF all carry the new sections. Code still guarantees that the tailor can't invent a project, a certification or a language, or a number.
 
@@ -47,7 +47,7 @@ Each new array is `z.array(...).default([])`. Why: resumes already saved in `chr
 
 ### 1.3 How the file and the scorer see them
 
-`resumeToLines` adds, after Education, in this order (decision 2): Projects, Certifications, Languages; Experience and Education keep their place.
+`resumeToLines` adds Projects after Experience, and Certifications and Languages after Education, in the order of decision 2; Summary, Skills, Experience and Education keep their place.
 
 | Section | Heading | Lines |
 |---|---|---|
@@ -155,18 +155,18 @@ No new messages, states or storage keys: the sections live inside each `Resume`,
 
 ### Phase 4: The import
 
-- [ ] `ResumeImportSchema` and the prompt gain the three sections; `importResume` builds them with unique ids; a stubbed reply for the full fixture becomes a draft that passes `ResumeSchema` and has all three.
-- [ ] The number check reads the three sections (a number only in a certification date that is not in the file is listed).
-- [ ] `leftOut` still returns unplaceable lines (a test with "Interests: chess").
-- [ ] e2e: importing the full fixture as pasted text fills Projects, Certifications and Languages in the draft form, and "Left out" shows only what the stub returned in it.
+- [x] `ResumeImportSchema` and the prompt gain the three sections; `importResume` builds them with unique ids; a stubbed reply for the full fixture becomes a draft that passes `ResumeSchema` and has all three.
+- [x] The number check reads the three sections (a number only in a certification date that is not in the file is listed).
+- [x] `leftOut` still returns unplaceable lines (a test with "Interests: chess").
+- [x] e2e: importing the full fixture as pasted text fills Projects, Certifications and Languages in the draft form, and "Left out" shows only what the stub returned in it.
 - [ ] Manual, by Matvey with his key: import his real resume that has these sections, and note what was misplaced.
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ### Last step
 
-- [ ] A fresh subagent reviews the whole branch against `build/improvements`; its findings are fixed or reported.
-- [ ] `docs/STATUS.md` drops the "no Projects, Certifications or Languages" limit and records what is left (skill categories, other sections); `docs/TECH_STACK.md` and `README.md` are current.
-- [ ] `npm run check` passes
+- [x] A fresh subagent reviews the whole branch against `build/improvements`; its findings are fixed or reported.
+- [x] `docs/STATUS.md` drops the "no Projects, Certifications or Languages" limit and records what is left (skill categories, other sections); `docs/TECH_STACK.md` and `README.md` are current.
+- [x] `npm run check` passes
 
 ## 5. Standards check
 

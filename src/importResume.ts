@@ -19,8 +19,11 @@ function draftText(data: ResumeImport): string {
     data.city,
     data.summary,
     ...data.experience.flatMap((e) => [e.employer, e.title, e.start, e.end, ...e.bullets]),
+    ...data.projects.flatMap((p) => [p.name, p.link, ...p.bullets]),
     ...data.skills,
     ...data.education.flatMap((e) => [e.school, e.degree, e.start, e.end]),
+    ...data.certifications.flatMap((c) => [c.name, c.issuer, c.date]),
+    ...data.languages.flatMap((l) => [l.name, l.level]),
   ].join("\n");
 }
 
@@ -50,9 +53,15 @@ function toResume(data: ResumeImport): Resume {
         .filter((text) => text !== "")
         .map((text, b) => ({ id: `b-${i + 1}-${b + 1}`, text })),
     })),
-    projects: [],
-    certifications: [],
-    languages: [],
+    projects: data.projects.map((project, i) => ({
+      id: `proj-${i + 1}`,
+      name: project.name.trim(),
+      link: project.link.trim(),
+      bullets: project.bullets
+        .map((text) => text.trim())
+        .filter((text) => text !== "")
+        .map((text, b) => ({ id: `b-proj-${i + 1}-${b + 1}`, text })),
+    })),
     skills: data.skills.map((skill) => skill.trim()).filter((skill) => skill !== ""),
     education: data.education.map((entry, i) => ({
       id: `edu-${i + 1}`,
@@ -60,6 +69,17 @@ function toResume(data: ResumeImport): Resume {
       degree: entry.degree.trim(),
       start: entry.start.trim(),
       end: entry.end.trim(),
+    })),
+    certifications: data.certifications.map((cert, i) => ({
+      id: `cert-${i + 1}`,
+      name: cert.name.trim(),
+      issuer: cert.issuer.trim(),
+      date: cert.date.trim(),
+    })),
+    languages: data.languages.map((language, i) => ({
+      id: `lang-${i + 1}`,
+      name: language.name.trim(),
+      level: language.level.trim(),
     })),
   };
 }

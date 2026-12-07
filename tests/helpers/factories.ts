@@ -92,6 +92,11 @@ export function makeImportReply(
       end: e.end,
       bullets: e.bullets.map((b) => b.text),
     })),
+    projects: resume.projects.map(({ name, link, bullets }) => ({
+      name,
+      link,
+      bullets: bullets.map((b) => b.text),
+    })),
     skills: resume.skills,
     education: resume.education.map(({ school, degree, start, end }) => ({
       school,
@@ -99,6 +104,8 @@ export function makeImportReply(
       start,
       end,
     })),
+    certifications: resume.certifications.map(({ name, issuer, date }) => ({ name, issuer, date })),
+    languages: resume.languages.map(({ name, level }) => ({ name, level })),
     leftOut: [],
     ...overrides,
   };
