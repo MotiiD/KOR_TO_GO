@@ -40,6 +40,7 @@ Each build takes two steps:
 | 1. Tailor | `docs/SPEC.md` | `docs/PLAN.md` | Base resumes, profile and settings, reading the job on LinkedIn, Greenhouse and Lever, the tailor → score loop with the honesty guard, the resume file (DOCX or PDF), and the history |
 | 2. Autofill | `docs/AUTOFILL.md` (written later as a brief) | `docs/PLAN_AUTOFILL.md` | Filling the application form on the same three sites, attaching the resume file and drafting free-text answers, never clicking Submit |
 | 3. Improvements | `docs/IMPROVEMENTS.md` | `docs/PLAN_IMPROVEMENTS.md` | Debug mode, parsing fixes and speed, a model picker, reliable page reads, any careers site, resume import |
+| 4. Sections | `docs/SECTIONS.md` | `docs/PLAN_SECTIONS.md` | Projects, certifications and languages in a base resume: form, import, tailoring with the honesty guard, the file and the scorer |
 
 Build only what `docs/` asks for. Never build ahead: nothing from build 2 goes into build 1.
 
@@ -53,6 +54,6 @@ Build only what `docs/` asks for. Never build ahead: nothing from build 2 goes i
 
 ### Repo rules
 
-- One branch per build: `build/tailor`, `build/improvements`, then `build/autofill`. Matvey merges to `main`.
+- One branch per build: `build/tailor`, `build/improvements`, `build/sections`, then `build/autofill`. Matvey merges to `main`.
 - Never push.
 - Never create accounts, servers or cloud resources. The extension talks only to OpenRouter.

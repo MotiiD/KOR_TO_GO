@@ -22,7 +22,7 @@ We want Resume Tailor to tailor my resume to each job the way a careful career c
 
 1. **Read the job.** On a LinkedIn, Greenhouse or Lever job page, read the job title, company, location and full description. On any other careers page, read it as well as it can be read. If the page can't be read, say so and let me paste the job text.
 2. **Pick a base resume.** Choose the one of my base resumes that best matches the job, show which one and why in one line, and let me switch to another before it starts.
-3. **Tailor it.** The tailor model rewrites the resume for this job: the headline title, the summary, the wording and order of bullets, the order of skills, and the city (by the city rule below).
+3. **Tailor it.** The tailor model rewrites the resume for this job: the headline title, the summary, the wording and order of the bullets of each experience entry and project, the order of skills, and the city (by the city rule below).
 4. **Score it.** A different model, the scorer, acts as an HR/ATS screening bot. It sees only the job and the tailored resume, as a real screener would. It returns a score from 0 to 100 and a list of what to change to raise it without lying.
 5. **Repeat.** The tailor gets the scorer's list and tries again. The loop stops at the first round that scores 80 or more, after 5 rounds, or when the run has cost $0.10, whichever comes first.
 6. **Show the result.** Show the best-scoring version, its score, the remaining gaps the scorer listed, every change from the base resume, and every flag I must approve.
@@ -46,14 +46,14 @@ The "team" is me. Everything is in a Chrome side panel that stays open next to t
 - **Live progress:** each round as it happens: `Round 3 of 5: tailoring`, then `Round 3 of 5: 74/100`, with the cost so far.
 - **Run states**, each with a clear label: Reading job, Ready, Tailoring, Scoring, Target reached, Best of 5 rounds, Cost limit reached, Needs your approval, File ready, Failed.
 - **Result:** the best version side by side with the base, the changes highlighted, the flags to approve or remove, the score, the remaining gaps and the total cost.
-- **Resumes:** a form to create and edit base resumes: contact details, headline title, city, summary, experience (employer, title, dates, bullets), skills and education. I can also create a base resume by importing a PDF, a DOCX or pasted text. The imported resume is a draft: nothing is saved until I have checked it and pressed Save.
+- **Resumes:** a form to create and edit base resumes: contact details, headline title, city, summary, experience (employer, title, dates, bullets), projects (name, link, bullets), skills, education, certifications (name, issuer, date) and languages (name, level). I can also create a base resume by importing a PDF, a DOCX or pasted text. The imported resume is a draft: nothing is saved until I have checked it and pressed Save.
 - **Profile and settings:** my OpenRouter API key, the tailor and scorer models, the resume file format (DOCX by default, or PDF), the cities I'm willing to work in, whether I'm open to relocation, and a debug switch, off by default.
 - **History:** one row per job: company, job title, date, final score, resume used, cost and status (tailored, applied, rejected). I set applied and rejected myself.
 
 ## Rules
 
 1. **Target and caps.** The target is 80/100, at most 5 rounds and at most $0.10 per job. The system must stop the loop at whichever comes first, even if the tailor or the scorer asks for more rounds.
-2. **No invented history.** The tailored resume must have exactly the same employers, job titles, dates, degrees and schools as the base resume. The system must revert any change to these to the base, even if the tailor makes it or the scorer suggests it.
+2. **No invented history.** The tailored resume must have exactly the same employers, job titles, dates, degrees and schools as the base resume, and the same project names and links, certifications and languages. The system must revert any change to these to the base, even if the tailor makes it or the scorer suggests it.
 3. **No invented numbers.** Every number in the tailored resume (percentages, amounts, counts, years) must appear in the base resume. The system must revert any bullet that adds a new number, even if the tailor writes it.
 4. **Close skills only, and only with approval.** The tailor may add a skill only if it names a skill from the base resume that it sits close to (for example PostgreSQL when I have MySQL). The system must drop any added skill that doesn't name an existing one, and must flag every added skill as "Needs your approval". No file is made until every flag is approved or removed, even if the score is above 80.
 5. **The city rule.** The city may change to the job's city only if that city is on my "willing to work in" list. Otherwise my own city stays, with "Open to relocation" added if I turned that on. The system must enforce this, even if the tailor changes the city.
