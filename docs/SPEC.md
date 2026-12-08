@@ -48,7 +48,7 @@ The "team" is me. Everything is in a Chrome side panel that stays open next to t
 - **Result:** the best version side by side with the base, the changes highlighted, the flags to approve or remove, the score, the remaining gaps and the total cost.
 - **Resumes:** a form to create and edit base resumes: contact details, headline title, city, summary, experience (employer, title, dates, bullets), projects (name, link, bullets), skills, education, certifications (name, issuer, date) and languages (name, level). I can also create a base resume by importing a PDF, a DOCX or pasted text. The imported resume is a draft: nothing is saved until I have checked it and pressed Save.
 - **Profile and settings:** my OpenRouter API key, the tailor and scorer models, the resume file format (DOCX by default, or PDF), the cities I'm willing to work in, whether I'm open to relocation, and a debug switch, off by default.
-- **History:** one row per job: company, job title, date, final score, resume used, cost and status (tailored, applied, rejected). I set applied and rejected myself.
+- **History:** one row per job: company, job title, date, final score, resume used, cost and status (tailored, applied, rejected). I set applied and rejected myself. I can search the rows by company, job title or resume name and filter them by status, and a summary shows the number of jobs, the average score and the total cost of the rows shown.
 
 ## Rules
 

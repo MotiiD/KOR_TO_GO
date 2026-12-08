@@ -7,6 +7,8 @@ export const KEEPALIVE_INTERVAL_MS = 20_000;
 export const MIN_DESCRIPTION_CHARS = 200;
 export const MAX_SUGGESTIONS = 8;
 export const MAX_MISSING = 5;
+// The most `npm run live -- --all` may spend over all the job fixtures; a job that could pass it is skipped.
+export const LIVE_ALL_CAP_USD = 0.25;
 
 export const CLOSE_SCORE = 60;
 

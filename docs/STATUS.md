@@ -28,6 +28,7 @@ On a network that inspects TLS, set `$env:NODE_OPTIONS="--use-system-ca"` before
 - **Engine:** `src/llm/openrouter.ts` (60 s timeout, 2 retries with the rejection reason, cost from usage data, the model list), `tailor.ts`, `scorer.ts`, `honesty.ts` (rules 2 to 6), `city.ts`, `loop.ts` (target 80, 5 rounds, $0.10 cap with a forecast), `changes.ts`, `importResume.ts`.
 - **Running from the panel:** `src/runner.ts` in the background worker (keep-alive, recovery of an interrupted run), live progress, the result view with side-by-side highlights, flags to approve or remove, gaps, reverts and cost.
 - **Resume file and history:** DOCX (default, `src/docx.ts`) or PDF (`src/pdf.ts`: A4, Helvetica, selectable text), chosen in Settings and switchable beside the Download button, named like `Matvey_D_Backend_Developer.docx` (`src/fileName.ts`). Download only when no flag is pending (`src/approval.ts`). A History tab with status, and Tailor again replacing the record.
+- **After the first live runs:** the guard drops an added skill that sits in a different family from the skill it names (`src/skills.ts`; unknown skills still go to approval); the scorer returns `missing`, the requirements rewording can't fix, shown as "Not in your resume"; the client remembers per model which parameter variant OpenRouter accepted; History has search, a status filter (from two rows up) and a summary of jobs, average score and cost (`src/historyView.ts`); `npm run live:all` runs every job fixture under `LIVE_ALL_CAP_USD`.
 - **Panel look:** the refreshed design in `docs/BRAND.md`: gradient header with logo mark, icon tabs, soft-shadow cards, a score ring and top band on the result, a bar per round while running, pill badges, focus rings, light and dark themes.
 
 ## Resume design
@@ -90,6 +91,7 @@ Waiting for Matvey: run `npm run live -- --job tests/fixtures/jobs/backend-devel
 - The client now sends the call again without `reasoning`, then without `temperature`, then without both, inside one attempt (a 404 is not billed). The default tailor is now `google/gemini-3.5-flash-lite`, which accepts the full request.
 - Backend Developer fixture, one run each: `google/gemini-3.5-flash-lite` 2.0 s for the tailor call, 92/100 in 1 round, $0.002; `openai/gpt-4.1-mini` 5.0 s, 92/100 in 1 round, $0.001; `anthropic/claude-haiku-5.5` 6.5 s (700 reasoning tokens), 88/100 in 1 round, $0.001.
 - Frontend and Data Engineer fixtures with the new default: 85/100 in 2 rounds, $0.005 and $0.004.
+- With the family check, 8 Dec 2026, `npm run live:all` (default models, $0.024 in total): Backend 85/100 in 1 round, Data Engineer 75/100 in 5 rounds, Frontend 65/100 in 5 rounds. Earlier runs reached 85 on the last two only because HTML, CSS and Airflow were added as "close to" TypeScript or Docker. The honest score is lower, and `Missing` says why (a backend title, no design-system work, no Airflow).
 - To run on this network, Node needs `NODE_USE_SYSTEM_CA=1` (a proxy re-signs the TLS certificate).
 
 ## Model comparison

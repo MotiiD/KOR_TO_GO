@@ -12,6 +12,7 @@
   4. `npm run test:coverage` (Vitest, fails below 80% line coverage)
   5. `npm run e2e` (Playwright, built extension in Chromium, LLM stubbed, job pages from `tests/fixtures/`)
 - **Live:** `npm run live -- --job tests/fixtures/jobs/<file>` runs the real loop with `OPENROUTER_API_KEY` from `.env` and prints each round's score, the final score and the cost.
+- **Live smoke:** `npm run live:all` runs every job fixture, prints a summary and fails if a run fails. It never spends more than `LIVE_ALL_CAP_USD` (a job that could pass it is skipped). On a network that re-signs TLS (a company proxy), set `$env:NODE_USE_SYSTEM_CA = "1"` first so Node trusts the Windows certificate store.
 
 ## Planning
 

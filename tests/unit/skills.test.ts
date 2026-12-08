@@ -6,6 +6,7 @@ describe("areUnrelated", () => {
     expect(areUnrelated("PostgreSQL", "mysql")).toBe(false);
     expect(areUnrelated("Vue", "React")).toBe(false);
     expect(areUnrelated("Kubernetes", "Docker")).toBe(false);
+    expect(areUnrelated("React", "TypeScript")).toBe(false);
   });
 
   it("is true for two known skills of different families", () => {
