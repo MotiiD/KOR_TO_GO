@@ -155,6 +155,13 @@ const PARAMETER_FALLBACKS: readonly (readonly OptionalParameter[])[] = [
   ["reasoning", "temperature"],
 ];
 
+// The variant each model last accepted, so the next call starts there and skips the 404s. A restart of the worker forgets it.
+const acceptedVariant = new Map<string, number>();
+
+export function forgetAcceptedParameters(): void {
+  acceptedVariant.clear();
+}
+
 function requestBody<T>(
   req: ChatRequest<T>,
   user: string,
@@ -224,7 +231,9 @@ async function attemptOnce<T>(
   let status = 0;
   let bodyText = "";
   try {
-    for (const omit of PARAMETER_FALLBACKS) {
+    const first = acceptedVariant.get(req.model) ?? 0;
+    for (const [variant, omit] of PARAMETER_FALLBACKS.entries()) {
+      if (variant < first) continue;
       const response = await fetchFn(`${BASE_URL}/chat/completions`, {
         method: "POST",
         headers: {
@@ -238,8 +247,13 @@ async function attemptOnce<T>(
       status = response.status;
       // The timeout also covers reading the body, so that read belongs inside the same try.
       bodyText = await response.text();
-      if (!isNoEndpoints(status, bodyText)) break;
+      if (!isNoEndpoints(status, bodyText)) {
+        if (status >= 200 && status < 300) acceptedVariant.set(req.model, variant);
+        break;
+      }
     }
+    // A remembered variant that stopped working, such as a provider change, is probed from the start again.
+    if (isNoEndpoints(status, bodyText)) acceptedVariant.delete(req.model);
   } catch (e) {
     const timedOut = e instanceof DOMException && e.name === "TimeoutError";
     return timedOut

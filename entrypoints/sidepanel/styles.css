@@ -577,3 +577,40 @@ del.diff {
   background: color-mix(in srgb, var(--low) 30%, transparent);
   border-radius: 3px;
 }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  border-top: 3px solid var(--action);
+}
+
+.stat:nth-child(2) {
+  border-top-color: var(--violet);
+}
+
+.stat:nth-child(3) {
+  border-top-color: var(--teal);
+}
+
+.stat strong {
+  font-size: 18px;
+}
+
+.filters input {
+  flex: 1 1 160px;
+}
+
+.filters select {
+  width: auto;
+}

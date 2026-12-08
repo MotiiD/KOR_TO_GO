@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { CALL_TIMEOUT_MS, DEBUG_REPLY_CHARS, REASONING_EFFORT } from "../../src/config";
-import { chatJson, listModels, LlmError } from "../../src/llm/openrouter";
+import { chatJson, forgetAcceptedParameters, listModels, LlmError } from "../../src/llm/openrouter";
 import { ScoreReplySchema, TailorReplySchema, type CallTrace } from "../../src/model";
 import { createLlmStub, messagesOf, type StubCall, type StubStep } from "../helpers/llmStub";
 
@@ -36,6 +36,8 @@ async function failureOf(options: Parameters<typeof chatJson>[1]): Promise<LlmEr
   }
   throw new Error("expected chatJson to fail");
 }
+
+beforeEach(forgetAcceptedParameters);
 
 describe("chatJson", () => {
   it("returns the value, the cost and one attempt for a good reply", async () => {
@@ -449,6 +451,52 @@ describe("chatJson replies and retries", () => {
       expect("temperature" in last).toBe(expected.temperature);
     });
   }
+
+  // A model that answers 404 whenever the request still carries a parameter it rejects.
+  function pickyStub(rejects: string[]) {
+    const real = createLlmStub([GOOD, GOOD, GOOD, GOOD]);
+    const sent: string[][] = [];
+    const fetchFn: typeof fetch = (input, init) => {
+      const body = z.looseObject({}).parse(JSON.parse(bodyText(init)));
+      sent.push(Object.keys(body).filter((key) => key === "reasoning" || key === "temperature"));
+      if (rejects.some((key) => key in body)) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ error: { message: "No endpoints found" } }), {
+            status: 404,
+          }),
+        );
+      }
+      return real.fetch(input, init);
+    };
+    return { fetch: fetchFn, sent };
+  }
+
+  it("starts the next call at the variant the model accepted, so it makes no 404 calls", async () => {
+    const stub = pickyStub(["reasoning"]);
+    await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+    await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+    expect(stub.sent).toEqual([["temperature", "reasoning"], ["temperature"], ["temperature"]]);
+  });
+
+  it("probes a different model from the start", async () => {
+    const stub = pickyStub(["reasoning"]);
+    await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+    await chatJson({ ...request(), model: "other/model" }, { apiKey: KEY, fetchFn: stub.fetch });
+    expect(stub.sent[2]).toEqual(["temperature", "reasoning"]);
+  });
+
+  it("probes from the start again when a remembered variant stops working", async () => {
+    const stub = pickyStub(["reasoning"]);
+    await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+    const gone: typeof fetch = () =>
+      Promise.resolve(
+        new Response(JSON.stringify({ error: { message: "No endpoints found" } }), { status: 404 }),
+      );
+    await chatJson(request(), { apiKey: KEY, fetchFn: gone }).catch(() => undefined);
+    await chatJson(request(), { apiKey: KEY, fetchFn: stub.fetch });
+    expect(stub.sent.at(-2)).toEqual(["temperature", "reasoning"]);
+    expect(stub.sent.at(-1)).toEqual(["temperature"]);
+  });
 
   it("keeps require_parameters on every variant, so the schema is never ignored", async () => {
     const stub = noEndpointsStub(3);

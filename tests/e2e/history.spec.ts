@@ -1,6 +1,8 @@
 import { expect, openJobTab, routeLlm, seedStorage, test } from "../helpers/extension";
 import {
   makeFrontendResume,
+  makeHistoryRecord,
+  makeJob,
   makeProfile,
   makeResume,
   makeScoreReply,
@@ -95,4 +97,53 @@ test("a row opens its result in the Job tab, with a way back", async ({ context,
   await expect(panel.getByRole("button", { name: "Download DOCX" })).toBeVisible();
   await panel.getByRole("button", { name: "Back to this page" }).click();
   await expect(panel.getByText("Target reached · 88/100")).toBeVisible();
+});
+
+test("History shows a summary and can be searched and filtered by status", async ({
+  context,
+  openPanel,
+}) => {
+  const record = (company: string, title: string, score: number, status: "tailored" | "applied") =>
+    makeHistoryRecord({
+      url: `https://example.com/${company}`,
+      job: makeJob({ url: `https://example.com/${company}`, company, title }),
+      score,
+      costUsd: 0.005,
+      status,
+    });
+  const { tabId } = await openJobTab(context, LEVER_URL, "lever-job.html");
+  const panel = await openPanel(tabId);
+  await seedStorage(panel, {
+    settings: makeSettings(),
+    profile: makeProfile(),
+    resumes: [makeResume()],
+    history: [
+      record("Paperlane", "Frontend Engineer", 90, "applied"),
+      record("Fjord", "Backend Developer", 80, "tailored"),
+      record("Tessera", "Data Engineer", 70, "tailored"),
+    ],
+  });
+  await panel.reload();
+  await panel.getByRole("tab", { name: "History" }).click();
+
+  await expect(panel.getByRole("row")).toHaveCount(4);
+  const stat = (name: string) => panel.locator(".stat", { hasText: name });
+  await expect(stat("Jobs")).toContainText("3");
+  await expect(stat("Average score")).toContainText("80/100");
+  await expect(stat("Total cost")).toContainText("$0.015");
+
+  await panel.getByLabel("Search history").fill("engineer");
+  await expect(panel.getByRole("row")).toHaveCount(3);
+  await expect(stat("Jobs")).toContainText("2");
+  await expect(stat("Average score")).toContainText("80/100");
+  await expect(stat("Total cost")).toContainText("$0.010");
+
+  await panel.getByLabel("Filter by status").selectOption("applied");
+  await expect(panel.getByRole("row")).toHaveCount(2);
+  await expect(panel.getByRole("row", { name: /Paperlane/ })).toBeVisible();
+
+  await panel.getByLabel("Search history").fill("tessera");
+  await expect(panel.getByText("No jobs match.")).toBeVisible();
+  await expect(stat("Average score")).toContainText("-");
+  await expect(panel.getByRole("row")).toHaveCount(0);
 });
