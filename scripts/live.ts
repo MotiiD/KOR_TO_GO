@@ -83,6 +83,7 @@ if (result.best) {
     `Flags: ${result.best.flags.map((f) => `${f.skill} (close to ${f.closeTo})`).join(", ") || "none"}`,
   );
   console.log(`Gaps: ${result.best.gaps.join(" | ") || "none"}`);
+  console.log(`Missing: ${result.best.missing.join(" | ") || "none"}`);
   for (const revert of result.best.reverts) console.log(`Guard: ${revert}`);
 }
 console.log(`Total cost: ${formatCost(result.costUsd)} (cap ${formatCost(COST_CAP_USD)})`);

@@ -42,7 +42,7 @@ function scripted(script: Script) {
       if (next === undefined) throw new Error("script ran out of scores");
       if (next instanceof LlmError) return Promise.reject(next);
       return Promise.resolve({
-        value: makeScoreReply(next, [`suggestion after ${next}`]),
+        value: makeScoreReply(next, [`suggestion after ${next}`], [`missing after ${next}`]),
         costUsd: script.scoreCost ?? 0.001,
       });
     },
@@ -58,7 +58,12 @@ describe("runLoop", () => {
     expect(result.outcome).toBe("target-reached");
     expect(result.rounds.map((r) => r.score)).toEqual([72, 85]);
     expect(run.calls.tailor + run.calls.score).toBe(4);
-    expect(result.best).toMatchObject({ score: 85, round: 2, gaps: ["suggestion after 85"] });
+    expect(result.best).toMatchObject({
+      score: 85,
+      round: 2,
+      gaps: ["suggestion after 85"],
+      missing: ["missing after 85"],
+    });
   });
 
   it("times each round and reports it with the score", async () => {
@@ -165,6 +170,7 @@ describe("runLoop", () => {
     expect(run.tailorInputs[0]).toMatchObject({ previous: null, suggestions: [] });
     expect(run.tailorInputs[1]?.previous?.id).toBe(input.base.id);
     expect(run.tailorInputs[1]?.suggestions).toEqual(["suggestion after 70"]);
+    expect(JSON.stringify(run.tailorInputs)).not.toContain("missing after");
   });
 
   it("scores the guarded resume, not the raw reply", async () => {

@@ -1,5 +1,6 @@
 import { cityFor } from "./city";
 import { numbersIn } from "./numbers";
+import { areUnrelated } from "./skills";
 import type { Bullet, Flag, JobPosting, Profile, Resume, TailorReply } from "./model";
 
 export interface GuardContext {
@@ -125,6 +126,10 @@ function guardSkills(
     const closeTo = byName.get(proposed.closeTo?.trim().toLowerCase() ?? "");
     if (!closeTo || addsNumber(name, allowed)) {
       reverts.push(`Dropped the skill ${name}: it is not close to a skill you have`);
+      continue;
+    }
+    if (areUnrelated(name, closeTo)) {
+      reverts.push(`Dropped the skill ${name}: it is not close to ${closeTo}`);
       continue;
     }
     skills.push(name);

@@ -83,6 +83,7 @@ export function createRunner(deps: RunnerDeps) {
           finalResume: result.best.resume,
           score: result.best.score,
           gaps: result.best.gaps,
+          missing: result.best.missing,
           costUsd: result.costUsd,
           rounds: result.rounds,
           outcome: result.outcome,

@@ -4,4 +4,6 @@ Goal: score from 0 to 100 how likely this resume is to pass your screen: title m
 
 Then list up to 8 concrete changes that would raise the score without inventing experience: rewording, surfacing, reordering and using the job's terms.
 
+Separately list up to 5 requirements of the job that this resume does not show and that no rewording can honestly fix, such as a missing degree, a skill never used, or a different seniority. Do not repeat them among the changes.
+
 Return JSON in the given schema.

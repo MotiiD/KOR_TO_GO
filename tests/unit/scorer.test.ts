@@ -7,7 +7,10 @@ import { createLlmStub, messagesOf } from "../helpers/llmStub";
 describe("score", () => {
   it("sends only the job and the resume as plain text", async () => {
     const stub = createLlmStub([
-      { content: makeScoreReply(72, ["Mention Docker"]), costUsd: 0.002 },
+      {
+        content: makeScoreReply(72, ["Mention Docker"], ["A degree in logistics"]),
+        costUsd: 0.002,
+      },
     ]);
     const tailored = makeResume({ headline: "Backend Developer" });
     const result = await score(makeJob(), tailored, "my/scorer", {
@@ -28,7 +31,11 @@ describe("score", () => {
       temperature: SCORER_TEMPERATURE,
       max_tokens: SCORER_MAX_TOKENS,
     });
-    expect(result.value).toEqual({ score: 72, suggestions: ["Mention Docker"] });
+    expect(result.value).toEqual({
+      score: 72,
+      suggestions: ["Mention Docker"],
+      missing: ["A degree in logistics"],
+    });
   });
 
   it("shows the scorer the projects, certifications and languages", async () => {
@@ -44,6 +51,7 @@ describe("score", () => {
 
   it("normalizes a score off the scale and cuts extra suggestions instead of failing", async () => {
     const nine = Array.from({ length: 9 }, (_, i) => `change ${i + 1}`);
+    const seven = Array.from({ length: 7 }, (_, i) => `missing ${i + 1}`);
     const cases: [number, number][] = [
       [101, 100],
       [104.6, 100],
@@ -52,19 +60,20 @@ describe("score", () => {
       [72.4, 72],
     ];
     for (const [raw, expected] of cases) {
-      const stub = createLlmStub([{ content: { score: raw, suggestions: nine } }]);
+      const stub = createLlmStub([{ content: { score: raw, suggestions: nine, missing: seven } }]);
       const result = await score(makeJob(), makeResume(), "m", {
         apiKey: "k",
         fetchFn: stub.fetch,
       });
       expect(result.value.score).toBe(expected);
       expect(result.value.suggestions).toEqual(nine.slice(0, 8));
+      expect(result.value.missing).toEqual(seven.slice(0, 5));
       expect(result.attempts).toBe(1);
     }
   });
 
   it("still rejects a reply with no score", async () => {
-    const wrong = { content: { suggestions: [] } };
+    const wrong = { content: { suggestions: [], missing: [] } };
     const stub = createLlmStub([wrong, wrong, wrong]);
     await expect(
       score(makeJob(), makeResume(), "m", { apiKey: "k", fetchFn: stub.fetch }),

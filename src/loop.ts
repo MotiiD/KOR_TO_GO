@@ -43,6 +43,7 @@ export interface BestVersion {
   reverts: string[];
   score: number;
   gaps: string[];
+  missing: string[];
   round: number;
 }
 
@@ -98,7 +99,13 @@ export async function runLoop(input: LoopInput, deps: LoopDeps): Promise<LoopRes
       const ms = Date.now() - roundStartedAt;
       rounds.push({ round, score: result.score, costUsd: spent - roundStart, ms });
       if (!best || result.score > best.score) {
-        best = { ...guarded, score: result.score, gaps: result.suggestions, round };
+        best = {
+          ...guarded,
+          score: result.score,
+          gaps: result.suggestions,
+          missing: result.missing,
+          round,
+        };
       }
       deps.onProgress({ round, step: "scored", costUsd: spent, score: result.score, ms });
       if (result.score >= TARGET_SCORE) return finish("target-reached");

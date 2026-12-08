@@ -248,8 +248,9 @@ test("a fenced scorer reply with nine suggestions and a decimal score still comp
   openPanel,
 }) => {
   const nine = Array.from({ length: 9 }, (_, i) => `Change ${i + 1}`);
+  const seven = Array.from({ length: 7 }, (_, i) => `Missing ${i + 1}`);
   const fenced: StubStep = {
-    rawContent: `Here you go:\n\`\`\`json\n${JSON.stringify({ score: 84.4, suggestions: nine })}\n\`\`\``,
+    rawContent: `Here you go:\n\`\`\`json\n${JSON.stringify({ score: 84.4, suggestions: nine, missing: seven })}\n\`\`\``,
   };
   const stub = createLlmStub([tailorStep(), fenced]);
   await routeLlm(context, stub);
@@ -260,6 +261,9 @@ test("a fenced scorer reply with nine suggestions and a decimal score still comp
   await expect(panel.getByText("Failed", { exact: true })).toHaveCount(0);
   await expect(panel.getByText("Change 8")).toBeVisible();
   await expect(panel.getByText("Change 9")).toHaveCount(0);
+  await expect(panel.getByText("Not in your resume")).toBeVisible();
+  await expect(panel.getByText("Missing 5")).toBeVisible();
+  await expect(panel.getByText("Missing 6")).toHaveCount(0);
   expect(stub.calls).toHaveLength(2);
 });
 

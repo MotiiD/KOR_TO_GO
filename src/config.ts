@@ -6,6 +6,7 @@ export const CALL_TIMEOUT_MS = 60_000;
 export const KEEPALIVE_INTERVAL_MS = 20_000;
 export const MIN_DESCRIPTION_CHARS = 200;
 export const MAX_SUGGESTIONS = 8;
+export const MAX_MISSING = 5;
 
 export const CLOSE_SCORE = 60;
 

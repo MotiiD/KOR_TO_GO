@@ -107,6 +107,13 @@ describe("model", () => {
       expect(parsed.finalResume.projects).toEqual([]);
     });
 
+    it("loads a history record saved before the scorer listed missing requirements", () => {
+      const old = Object.fromEntries(
+        Object.entries(makeHistoryRecord({ missing: ["x"] })).filter(([key]) => key !== "missing"),
+      );
+      expect(HistoryRecordSchema.parse(old).missing).toEqual([]);
+    });
+
     it("keeps the sections of a full resume", () => {
       const resume = ResumeSchema.parse(makeFullResume());
       expect(resume.projects.map((p) => p.name)).toEqual(["Route Planner", "Invoice Bot"]);

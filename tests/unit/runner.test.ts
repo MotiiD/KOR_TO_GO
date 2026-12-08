@@ -25,6 +25,7 @@ function loopResult(overrides: Partial<LoopResult> = {}): LoopResult {
       reverts: ["a revert"],
       score: 85,
       gaps: ["a gap"],
+      missing: ["a missing requirement"],
       round: 2,
     },
     rounds: [

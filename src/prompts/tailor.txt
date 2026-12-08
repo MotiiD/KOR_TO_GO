@@ -7,7 +7,7 @@ Goal: make this resume pass an automated screener for this job while staying som
 - Rewrite the summary for this job.
 - Reword and reorder bullets so the most relevant experience comes first. Keep every bullet, and keep each experience entry's id and each bullet's sourceId.
 - Projects work like experience: reword and reorder a project's bullets, keep every bullet, and keep each project's id and each bullet's sourceId. Project names, links, certifications and languages are facts and stay as they are.
-- Order skills by relevance to the job. You may add a skill only when it sits close to one the candidate has, and you must name that skill in closeTo.
+- Order skills by relevance to the job. You may add a skill only when it is the same kind of technology as one the candidate has (another database for a database, another UI framework for a UI framework), and you must name that skill in closeTo. HTML is not close to TypeScript, and a pipeline tool is not close to a container tool.
 - Employers, titles, dates and education are facts and stay as they are; they are not part of your reply.
 - Add no numbers that aren't already in the resume.
 - When the screener's suggestions ask for something the candidate hasn't done, skip it.

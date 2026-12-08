@@ -3,6 +3,7 @@ import {
   DEFAULT_OUTPUT_FORMAT,
   DEFAULT_SCORER_MODEL,
   DEFAULT_TAILOR_MODEL,
+  MAX_MISSING,
   MAX_SUGGESTIONS,
   OUTPUT_FORMATS,
   SAME_MODELS_MESSAGE,
@@ -165,6 +166,8 @@ export const HistoryRecordSchema = z.object({
   finalResume: ResumeSchema,
   score: z.number(),
   gaps: z.array(z.string()),
+  // Records saved before the scorer listed what the resume can't fix have none.
+  missing: z.array(z.string()).default([]),
   costUsd: z.number(),
   rounds: z.array(RoundSchema),
   outcome: OutcomeSchema,
@@ -224,6 +227,12 @@ export const ScoreReplySchema = z.object({
     .array(z.string())
     .describe(`At most ${MAX_SUGGESTIONS} concrete changes`)
     .transform((list) => list.slice(0, MAX_SUGGESTIONS)),
+  missing: z
+    .array(z.string())
+    .describe(
+      `At most ${MAX_MISSING} job requirements the resume lacks and that rewording can't honestly fix`,
+    )
+    .transform((list) => list.slice(0, MAX_MISSING)),
 });
 export type ScoreReply = z.infer<typeof ScoreReplySchema>;
 // What the model reads out of a resume file. Ids are made in code, and leftOut holds what the resume model has no place for.

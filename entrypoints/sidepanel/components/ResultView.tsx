@@ -188,6 +188,18 @@ export function ResultView({ record, onTailorAgain }: ResultViewProps) {
         </div>
       )}
 
+      {record.missing.length > 0 && (
+        <div className="card stack">
+          <h3>Not in your resume</h3>
+          <span className="muted">The job asks for these. Rewording can't honestly add them.</span>
+          <ul>
+            {record.missing.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {record.reverts.length > 0 && (
         <div className="card stack">
           <h3>The guard reverted</h3>

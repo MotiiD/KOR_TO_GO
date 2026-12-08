@@ -302,11 +302,38 @@ describe("guard: rule 4, close skills with approval", () => {
 
   it("gives every flag its own id, even when two names reduce to the same slug", () => {
     const result = run({
-      skills: [...skills, { name: "C++", closeTo: "Python" }, { name: "C#", closeTo: "Python" }],
+      skills: [
+        ...skills,
+        { name: "Foo++", closeTo: "Python" },
+        { name: "Foo#", closeTo: "Python" },
+      ],
     });
     const ids = result.flags.map((f) => f.id);
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
+  });
+
+  it("drops an added skill whose family differs from the skill it names", () => {
+    const result = run({
+      skills: [
+        ...skills,
+        { name: "HTML", closeTo: "TypeScript" },
+        { name: "Airflow", closeTo: "Python" },
+        { name: "Redis", closeTo: "MySQL" },
+      ],
+    });
+    expect(result.resume.skills).toEqual(base.skills);
+    expect(result.flags).toEqual([]);
+    expect(result.reverts).toEqual([
+      "Dropped the skill HTML: it is not close to TypeScript",
+      "Dropped the skill Airflow: it is not close to Python",
+      "Dropped the skill Redis: it is not close to MySQL",
+    ]);
+  });
+
+  it("still flags a skill the table does not know, for the user to decide", () => {
+    const result = run({ skills: [...skills, { name: "Foo", closeTo: "MySQL" }] });
+    expect(result.flags.map((f) => f.skill)).toEqual(["Foo"]);
   });
 
   it("drops an added skill with no closeTo or a closeTo that is not a base skill", () => {

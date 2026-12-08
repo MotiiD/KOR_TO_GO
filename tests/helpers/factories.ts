@@ -127,8 +127,12 @@ export function makeRun(overrides: Partial<Run> = {}): Run {
   };
 }
 
-export function makeScoreReply(score: number, suggestions: string[] = []): ScoreReply {
-  return { score, suggestions };
+export function makeScoreReply(
+  score: number,
+  suggestions: string[] = [],
+  missing: string[] = [],
+): ScoreReply {
+  return { score, suggestions, missing };
 }
 
 export function makeProfile(overrides: Partial<Profile> = {}): Profile {
@@ -160,6 +164,7 @@ export function makeHistoryRecord(overrides: Partial<HistoryRecord> = {}): Histo
     finalResume: resume,
     score: 82,
     gaps: [],
+    missing: [],
     costUsd: 0.02,
     rounds: [{ round: 1, score: 82, costUsd: 0.02, ms: 1000 }],
     outcome: "target-reached",
